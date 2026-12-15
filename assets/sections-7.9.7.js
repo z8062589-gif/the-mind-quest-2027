@@ -28,4 +28,7 @@ for(const k of ['Size','Az','El'])$('mq97Section'+k).oninput=mq97SectionRender;
 $('mq97SectionBuild').onclick=mq97SectionBuild;$('mq97SectionReset').onclick=mq97SectionReset;
 $('mq97SectionDemo').onclick=()=>{const p=mq97Presets[$('mq97SectionKind').value];if(!p)return;mq97Selected=p.points.slice();mq97SectionBuild();};
 $('mq97SectionKind').addEventListener('change',()=>{$('mq97SectionDemo').disabled=$('mq97SectionKind').value==='free';});
-mq97SectionReset();
+// Defer the SVG and its 20 point controls until the laboratory is opened.
+const mq97SectionLab=$('mq97SectionLab');
+mq97SectionLab.addEventListener('toggle',()=>{if(mq97SectionLab.open&&!$('mq97SectionDrawing').firstElementChild)mq97SectionReset();});
+if(mq97SectionLab.open)mq97SectionReset();
