@@ -290,9 +290,10 @@ async function main(){
   });
   assert.deepEqual(supplement,{out:{bio:{cards:0,exercises:0,answers:true},math:{cards:2,exercises:4,answers:true},rus:{cards:14,exercises:28,answers:true}},unchanged:true});
   console.log('Supplemental codifier modules: 16 cards, 32 answers, progress unchanged PASS');
-  const supplementSearch=await page.evaluate(()=>{
+  const supplementSearch=await page.evaluate(async()=>{
    const subject=$('mq74Subject'),search=$('mq75TopicSearch'),old=subject.value,oldQuery=search.value;
    subject.value='math';search.value='матрицы';search.dispatchEvent(new Event('input'));
+   await new Promise(resolve=>requestAnimationFrame(resolve));
    const filtered=[...$('mq74Lessons').querySelectorAll('[data-supplement-code]')].map(e=>e.dataset.supplementCode);
    const found=mq75Find('матрицы','math').find(r=>r.meta==='Самопроверка · код 2.11');
    search.value=oldQuery;subject.value=old;subject.dispatchEvent(new Event('change'));
