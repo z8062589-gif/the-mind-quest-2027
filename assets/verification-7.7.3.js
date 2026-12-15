@@ -25,13 +25,6 @@ plusReview=function(){
 };
 const mq73RenderOriginal=plusRender;
 plusRender=function(){mq73RenderOriginal();if(plusMode!=='diagnostic')$('plusStatus').textContent+=' · '+mq73Pool(plusId).length+' после группировки дублей';};
-// Corrections retain task meaning and existing IDs.
-academyExtra.bio[42].q[0]='К консументам какого порядка относится травоядное животное, питающееся продуцентами?';
-academyExtra.bio[42].q[3]='Консумент первого порядка занимает второй трофический уровень, после продуцентов.';
-for(const i of [39,58]){const q=academyExtra.bio[i].q;q[1]=q[1].replace('в литрах','в литрах в минуту');q[3]='75 × 80 = 6000 мл/мин = 6 л/мин.';}
-academyExtra.bio[63].q[0]='В какой структуре нефрона фильтруется кровь и образуется первичная моча?';
-academyExtra.bio[63].q[3]='В почечном тельце: фильтрация плазмы происходит через барьер капилляров клубочка в полость капсулы нефрона.';
-academyExtra.rus[67].q[1]='Выбери пароним: срок действия гарантии — (гарантийный / гарантированный) срок. Запиши прилагательное.';
-academyExtra.rus[63].q[3]='Подлежащее придаточной части «кто» требует нормативной формы единственного числа сказуемого.';
+$('plusReview').onclick=plusReview;
 const mq73Blood=organModels['blood-cells'];
 if(mq73Blood){mq73Blood.intro+=' Центральное просветление эритроцита связано с двояковогнутой формой, это не отверстие.';mq73Blood.parts[0].why+=' В центре клетка тоньше, поэтому на мазке видна более светлая область.';mq73Blood.base+='<g fill="#c9908d"><circle cx="76" cy="92" r="13"/><circle cx="232" cy="68" r="13"/><circle cx="72" cy="235" r="13"/></g>';}
