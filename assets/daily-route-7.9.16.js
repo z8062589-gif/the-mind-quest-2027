@@ -10,11 +10,18 @@ function mqRouteGet(rows,queue,mode){
  state.dailyRoutePlans[day][mode]={items,at:new Date().toISOString()};
  save();return items;
 }
-function mqRouteDone(a,e){
+function mqRouteAutoDone(a,e){
  if(a.type==='warm')return subjects.every(u=>dailyWarm(u.id).slice(0,3).every(x=>state.warm?.[day]?.[x.key]));
  if(a.type==='rus'&&Number.isInteger(a.index))return e.today.has(['rus','rus',a.mode+':'+a.index].join('|'));
  // Non-exact labs cannot be marked automatically from a different exercise.
  return mqDayCompleteAction(a,e);
+}
+function mqRouteManual(a,mode=modeToday()){return state.dailyRouteMarks?.[day]?.[mode]?.[JSON.stringify(a)]===true;}
+function mqRouteDone(a,e,mode=modeToday()){return mqRouteAutoDone(a,e)||mqRouteManual(a,mode);}
+function mqRouteCanMark(a){return ['bio','math','route','author-paper'].includes(a.type)||(a.type==='world'&&!a.key);}
+function mqRouteMark(a,mode,value){
+ state.dailyRouteMarks??={};state.dailyRouteMarks[day]??={};state.dailyRouteMarks[day][mode]??={};
+ state.dailyRouteMarks[day][mode][JSON.stringify(a)]=value;save();intelHome();
 }
 function mqRouteSnapshot(){
  const p=state.dailyRoutePlans?.[day]?.[modeToday()];return mqRouteValid(p)?p.items:[];
@@ -22,15 +29,15 @@ function mqRouteSnapshot(){
 intelPlan=function(rows,queue,mode=modeToday()){
  if(mode==='rest'||mq93Active().length)return mqRoutePreviousPlan(rows,queue,mode);
  const items=mqRouteGet(rows,queue,mode),e=mqDayEvidence();
- return items.filter(x=>!mqRouteDone(x.action,e));
+ return items.filter(x=>!mqRouteDone(x.action,e,mode));
 };
 function mqRouteRenderStatus(){
  const host=$('mqRouteStatus');if(!host)return;
  const mode=modeToday(),items=mqRouteSnapshot(),e=mqDayEvidence(),done=items.filter(x=>mqRouteDone(x.action,e)).length;
  host.hidden=mode==='rest'||mq93Active().length>0;
  if(host.hidden)return;
- host.replaceChildren(node('h4','Маршрут дня · '+done+'/'+items.length),node('p',done===items.length?'Запланированные упражнения завершены. Можно закончить учебный день.':'Список зафиксирован на сегодня. После упражнения новые пункты сами не добавляются.','small'));
- for(const item of items){const ok=mqRouteDone(item.action,e),row=node('div',undefined,'mq-route-status-row'),text=node('span',(ok?'✓ ':'○ ')+item.title);row.append(text);if(!ok)row.append(studyButton('Открыть',()=>intelOpen(item.action)));else row.append(node('span','Пройдено','small'));host.append(row);}
+ host.replaceChildren(node('h4','Маршрут дня · '+done+'/'+items.length),node('p',done===items.length?'Все пункты маршрута проработаны или отмечены. Можно закончить учебный день.':'Список зафиксирован на сегодня. После упражнения новые пункты сами не добавляются.','small'));
+ for(const item of items){const ok=mqRouteDone(item.action,e),manual=mqRouteManual(item.action),row=node('div',undefined,'mq-route-status-row'),text=node('span',(ok?'✓ ':'○ ')+item.title),controls=node('div',undefined,'row');row.append(text);if(!ok){controls.append(studyButton('Открыть',()=>intelOpen(item.action)));if(mqRouteCanMark(item.action))controls.append(studyButton('Отметить выполнение',()=>mqRouteMark(item.action,mode,true)));}else{controls.append(node('span',manual?'Отмечено вручную':'Проработано','small'));if(manual)controls.append(studyButton('Отменить отметку',()=>mqRouteMark(item.action,mode,false)));}row.append(controls);host.append(row);}
  const reset=studyButton('Пересобрать маршрут',()=>{if(!confirm('Пересобрать рекомендации на сегодня? Уже записанные результаты останутся.'))return;if(state.dailyRoutePlans?.[day])delete state.dailyRoutePlans[day][mode];intelHome();save();});host.append(reset);
 }
 const mqRouteOldHome=intelHome;
