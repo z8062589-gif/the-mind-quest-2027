@@ -193,6 +193,7 @@ async function main(){
    }
   }
   console.log('Layout overflow/empty route cases:',JSON.stringify(layout));
+  assert.deepEqual(layout,[], 'Every route must remain visible and fit all six viewport widths');
   await page.evaluate(()=>{location.hash='intelligence';});await page.waitForFunction(()=>location.hash==='#intelligence');
   // Check atlas count, all existing model descriptors and real navigation to each new model.
   const atlas=await page.evaluate(()=>{
@@ -256,6 +257,11 @@ async function main(){
   assert.equal(thirdRevision.length,27);
   const thirdOutside=atlasGeometry.markerOutsideFill.filter(x=>thirdRevision.includes(x));
   console.log('Third atlas revision:',JSON.stringify({reviewed:27,inside:27-thirdOutside.length,remaining:thirdOutside}));
+  const fourthRevision=await page.evaluate(()=>mq24AtlasAnchors.map(([id,index])=>id+':'+index));
+  assert.equal(fourthRevision.length,19);
+  const fourthOutside=atlasGeometry.markerOutsideFill.filter(x=>fourthRevision.includes(x));
+  console.log('Fourth atlas revision:',JSON.stringify({reviewed:19,inside:19-fourthOutside.length,remaining:fourthOutside}));
+  // Every remaining coordinate is reported even if not yet confirmed. Do not equate geometry with scientific accuracy.
   // Report all residual candidates explicitly; they require manual review before 8.0.
   // Do not turn a geometry check into a claim of subject accuracy.
   const targeted=await page.evaluate(()=>{
@@ -266,6 +272,30 @@ async function main(){
   assert.deepEqual(targeted.lessons.map(l=>[l.code,l.count,l.registered]),[['math:4.3',8,true],['bio:1.2',3,true],['bio:7.3',3,true],['bio:7.5',3,true]]);
   assert.ok(targeted.checks.every(Boolean));
   console.log('Four targeted codifier modules and 17 registered exercises PASS');
+  // Exercise supplemental modules through the real DOM, including their answer disclosures.
+  const supplement=await page.evaluate(()=>{
+   const subject=$('mq74Subject'),root=$('mq74Lessons'),old=subject.value;
+   const before=JSON.stringify(state);const out={};
+   for(const id of ['bio','math','rus']){
+    subject.value=id;subject.dispatchEvent(new Event('change'));
+    const cards=[...root.querySelectorAll('[data-supplement-code]')];
+    const exercises=cards.flatMap(c=>[...c.querySelectorAll(':scope > details')]);
+    for(const c of cards)c.open=true;
+    for(const e of exercises)e.open=true;
+    out[id]={cards:cards.length,exercises:exercises.length,answers:exercises.every(e=>e.querySelector('p')?.textContent.trim())};
+   }
+   subject.value=old;subject.dispatchEvent(new Event('change'));
+   return {out,unchanged:JSON.stringify(state)===before};
+  });
+  assert.deepEqual(supplement,{out:{bio:{cards:0,exercises:0,answers:true},math:{cards:2,exercises:4,answers:true},rus:{cards:14,exercises:28,answers:true}},unchanged:true});
+  console.log('Supplemental codifier modules: 16 cards, 32 answers, progress unchanged PASS');
+  const duplicateGuard=await page.evaluate(()=>Object.fromEntries(['bio','math','rus'].map(id=>{
+   const pool=mq73Pool(id),keys=pool.map(q=>mq72Fingerprint(q.p));
+   return [id,{duplicateCount:keys.length-new Set(keys).size,aliasRetained:[...mq73Aliases].filter(([a])=>plusByKey.get(a)?.id===id).every(([a,c])=>plusByKey.has(a)&&plusByKey.has(c)&&!pool.some(q=>q.key===a))}];
+  })));
+  assert.ok(Object.values(duplicateGuard).every(x=>x.duplicateCount===0&&x.aliasRetained));
+  console.log('Exact duplicate prompts excluded from canonical practice pools PASS');
+
 
 
   console.log('Atlas marker geometry candidates (manual review needed):',JSON.stringify(atlasGeometry));
