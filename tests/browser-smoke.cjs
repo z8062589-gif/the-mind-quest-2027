@@ -83,7 +83,7 @@ async function main(){
   await page.evaluate(()=>{mq75Route('final');$('mq93Paper').value='rus-B';});
   page.once('dialog',d=>d.accept());await page.locator('#mq93StartBtn').click();
   const examId=await page.evaluate(()=>mq93Selected);
-  assert.ok(examId);assert.equal(await page.locator('#mq93Question input').inputValue(),'');
+  assert.ok(examId);assert.equal(await page.evaluate(()=>intelData().plan[0].action.type),'exam-resume');assert.equal(await page.locator('#mq93Question input').inputValue(),'');
   assert.equal(await page.evaluate(()=>mq93Get(mq93Selected).end-mq93Get(mq93Selected).start),210*60000);
   assert.ok(await page.locator('#mq93Archive').isHidden());
   assert.equal(await page.locator('#mq93Question').getByText('Ответ:',{exact:false}).count(),0);
@@ -100,8 +100,10 @@ async function main(){
   await page.locator('#mq93Question').getByRole('button',{name:'Разобрано · убрать из очереди'}).click();
   assert.ok(await page.evaluate(id=>!intelQueue(intelEvents()).some(x=>x.action?.type==='exam-review'&&x.action.attempt===id&&x.action.n===2),examId));
   assert.equal(await page.evaluate(id=>mq93Get(id).answers[2],examId),'1');
+  await page.locator('#mq93Question').getByRole('button',{name:'Вернуть в очередь'}).click();assert.ok(await page.evaluate(id=>intelQueue(intelEvents()).some(x=>x.action?.type==='exam-review'&&x.action.attempt===id&&x.action.n===2),examId));
+  await page.evaluate(()=>{$('mq93Paper').value='rus-B';});
   page.once('dialog',d=>d.accept());await page.locator('#mq93StartBtn').click();
-  const nextId=await page.evaluate(()=>mq93Selected);assert.notEqual(nextId,examId);
+  const nextId=await page.evaluate(()=>mq93Selected);assert.equal(await page.evaluate(()=>mq93Get(mq93Selected).paper),'rus-B');assert.notEqual(nextId,examId);
   assert.equal(await page.locator('#mq93Question input').inputValue(),'');
   await page.evaluate(()=>{const s=mq93Get(mq93Selected);s.start=Date.now()-120000;s.end=Date.now()-1000;save(false);mq93Tick();});
   assert.equal(await page.evaluate(id=>mq93Get(id).reason,nextId),'timeout');
@@ -122,7 +124,7 @@ async function main(){
   // Backup export and actual file input restore on isolated synthetic state only.
   await page.evaluate(()=>{state.authorPaperDrafts={'bio-A':{'1':'synthetic backup'}};state.deepDrafts={'bio-22-1':'synthetic deep draft'};state.plusGoal='2027-06-01';save(false);});
   const downloadP=page.waitForEvent('download');await page.locator('#export').evaluate(b=>b.click());const download=await downloadP;
-  const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(exported.authorPaperDrafts['bio-A']['1'],'synthetic backup');
+  const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(exported.authorPaperDrafts['bio-A']['1'],'synthetic backup');assert.equal(exported.authorExamAttempts[examId].answers[1],'но');
   await page.evaluate(()=>{state.authorPaperDrafts['bio-A']['1']='changed before restore';save(false);});
   page.once('dialog',d=>d.accept());
   await page.locator('#import').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
@@ -138,7 +140,7 @@ async function main(){
   await context.setOffline(true);
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mq81Detail==='function');
   assert.equal(await page.locator('#appVersion').textContent(),version);
-  assert.equal(await page.evaluate(()=>state.authorPaperDrafts['bio-A']['1']),'synthetic backup');
+  assert.equal(await page.evaluate(()=>state.authorPaperDrafts['bio-A']['1']),'synthetic backup');assert.equal(await page.evaluate(id=>state.authorExamAttempts[id].answers[1],examId),'но');
   await page.evaluate(()=>{location.hash='academy';});await page.waitForFunction(()=>!document.querySelector('#academy').hidden);
   await context.setOffline(false);console.log('PWA offline reload PASS');
   assert.deepEqual(errors,[],'Uncaught browser errors');assert.deepEqual(layout,[],'Responsive layout failures');
