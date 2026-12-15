@@ -317,6 +317,33 @@ async function main(){
   })));
   assert.ok(Object.values(duplicateGuard).every(x=>x.duplicateCount===0&&x.aliasRetained));
   console.log('Exact duplicate prompts excluded from canonical practice pools PASS');
+  const contentAudit=await page.evaluate(()=>{
+   const errors=[],counts={};
+   for(const id of ['bio','rus']){
+    const warm=warmBank(id),plus=plusDeck[id];counts[id]={warm:warm.length,plus:plus.length};
+    for(const x of warm){const q=x.q;
+     if(x.kind==='choice'){if(!q[0]||!Array.isArray(q[1])||!Number.isInteger(q[2])||q[2]<0||q[2]>=q[1].length||!q[3])errors.push(x.key);}
+     else if(!q[1]||!q[2]||!q[3]||!String(q[2]).split(';').every(a=>checkShort(id,x.i,a,q[2])))errors.push(x.key);
+    }
+    for(const q of plus){if(!q.p||!q.ans||!q.ex||!String(q.ans).split(';').every(a=>plusAnswerOk(q,a)))errors.push(q.key);}
+   }
+   const q=plusFind('plus:rus:13:1');
+   const guards={
+    singleE:checkShort('rus',null,'е','е')&&!checkShort('rus',null,'ё','е'),
+    spaces:checkShort('rus',null,'не  покладая рук',curriculum.rus[24][2])&&!checkShort('rus',null,'непокладаярук',curriculum.rus[24][2]),
+    participle:plusAnswerOk(q,'не выполненное')&&!plusAnswerOk(q,'невыполненное'),
+    decimal:checkShort('bio',null,'0.040','0,04'),
+    ordered:!checkShort('bio',null,'0123','123')&&!checkShort('bio',null,'321','123'),
+    co2:checkShort('bio',null,'CO₂',academyExtra.bio[19].q[2]),
+    conditions:plusFind('mq775-bio-3-5-1').p.includes('Аутосомно-рецессивный')
+   };
+   return {counts,errors,guards};
+  });
+  assert.deepEqual(contentAudit.counts,{bio:{warm:140,plus:87},rus:{warm:126,plus:80}});
+  assert.deepEqual(contentAudit.errors,[]);
+  assert.ok(Object.values(contentAudit.guards).every(Boolean),JSON.stringify(contentAudit.guards));
+  console.log('433 biology/Russian bank positions: structure, accepted keys and strict format guards PASS');
+
 
 
 
