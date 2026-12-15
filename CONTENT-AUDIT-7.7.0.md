@@ -1,0 +1,18 @@
+# Content audit 7.7.0 — 2026-12-15
+
+## Scope and evidence
+- Official 2027 FIPI page: https://fipi.ru/ege/demoversii-specifikacii-kodifikatory
+- Official summary: https://doc.fipi.ru/ege/demoversii-specifikacii-kodifikatory/2027/Izmeneniya_KIM_EGE_2027.pdf (page 1 examined; reports no substantial changes for these subjects; the detailed biology specification must still be used for scoring).
+- Official ZIP archives for the three subjects could not be opened by the available web tool. Published copies/position plans: https://4ege.ru/russkiy/80645-demoversija-ege-2027-po-russkomu-jazyku-v2.html ; https://4ege.ru/biologi/80651-demoversija-ege-2027-po-biologii.html ; https://4ege.ru/matematika/80646-demoversii-ege-2027-po-matematike-v3.html . These are secondary access paths, not a substitute for inspecting the official ZIP.
+- Biology references (chapter links, with original photos/diagrams online): https://openstax.org/books/biology-2e/pages/4-1-studying-cells ; https://openstax.org/books/biology-2e/pages/4-2-prokaryotic-cells ; https://openstax.org/books/biology-2e/pages/24-1-characteristics-of-fungi ; https://openstax.org/books/biology-2e/pages/25-3-bryophytes ; https://openstax.org/books/biology-2e/pages/25-4-seedless-vascular-plants ; https://openstax.org/books/biology-2e/pages/26-2-gymnosperms ; https://openstax.org/books/biology-2e/pages/28-chapter-summary ; https://openstax.org/books/biology-2e/pages/23-3-groups-of-protists ; https://openstax.org/books/biology-2e/pages/10-2-the-cell-cycle ; https://openstax.org/books/biology-2e/pages/11-1-the-process-of-meiosis .
+- All new diagrams are instructional original SVG, not photographs or clinically validated anatomy. References are external links; offline photographs not included.
+- New content: 17 models (49 total), 17 deep tasks (54 total), 29 short tasks (100 additional short tasks total), four interactive models/calculators, two numbered math practice papers (19 tasks each; second-part tasks are reused from the academy, not 38 entirely new tasks). Russian drills: 24 stress, 18 editor, 15 grammar basis, 15 punctuation total, 3 essay sources and 15 rule/overview cards, 17 checklist entries (old entries preserved, new criteria appended).
+- New content was reviewed during drafting and checked structurally; the 74-position coverage table counts records, not mastery or complete coverage of the official codifier.
+
+## Verification before merging
+- 17 script files parsed together successfully; all included in the new service worker precache; HTML IDs unique.
+- Original 32 models compared field-for-field with version 7.6.4, identical; no new model ID collision. All 49 model IDs render in simulated DOM.
+- 296 assertions in each of two simulated initialization scenarios, 592 total: atlas filters, old tabs, 50 chromosome-count combinations, 102 recombination combinations, parameter and section formulas, two practice papers, scoring using keyed answers, new key uniqueness and lookup, 74 position counts, legacy fixture unchanged and no writes on navigation.
+- These tests use real study JS with minimal simulated DOM, not a real browser, cloud, mobile device, or live offline test. Key-lookup checks do not prove subject accuracy of every legacy answer.
+- Existing app, bank, math/rus lab, sync and storage scripts untouched. New answer keys appended; old IDs and indices retained. No migration of actual user data.
+- Remaining: full element-by-element 2027 codifier audit, independent subject expert review of all legacy keys/explanations and images, additional variants to reach exam-level depth, true device and account testing. The math practice papers and simplified lab questions are not official KIM or validated score predictors.
