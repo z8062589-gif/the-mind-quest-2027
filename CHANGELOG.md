@@ -1,3 +1,9 @@
+# 7.7.7 · Content depth
+
+- Ten additional modules (29 total), 40 explanatory paragraphs, 30 short and six developed exercises (188 and 76 records total). New original reading passage and integrated practice. 61 atlas models unchanged. Content codes verified against selected 2027 codifier tables; partial coverage only, not official KIM. Developed probability exercise is a study solution, not an official second-part question.
+- 316 targeted data/answer assertions passed: all 158 previous short and 70 developed records unchanged, new keys/answers and diagnostic selections, no new exact normalized short-prompt duplicates, saved-progress fixture unchanged. New mathematical/biological derivations checked during authoring. Full independent subject review not performed.
+- All 25 external scripts in cache manifest, new JS, inline script and SW syntax checked. No changes to existing design, navigation, storage or account code. Live browser/device/account and offline tests remain pending.
+
 # 7.7.6 · Personal study compass
 
 - Enhanced the existing Compass on Today and Progress, rather than adding a second study plan. It uses existing events and draft stores, latest outcomes across four canonical duplicate groups, overdue repetitions, and mode-dependent limits (one, two or three focus items after warm-up; rest mode has none). Unmarked saved drafts receive highest priority; resolved short/developed errors no longer enter this queue. Other lab queues retain their prior logic.
