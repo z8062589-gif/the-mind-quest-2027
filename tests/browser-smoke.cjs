@@ -372,6 +372,19 @@ async function main(){
   assert.deepEqual(extendedAudit.errors,[]);
   assert.ok(Object.values(extendedAudit.guards).every(Boolean),JSON.stringify(extendedAudit.guards));
   console.log('106 extended cards and 222 author-paper positions: inventory, solutions, all short keys, frozen snapshots PASS');
+  const theoryAudit=await page.evaluate(()=>{
+   const errors=[],counts={bio:0,math:0,rus:0},before=JSON.stringify(state);
+   for(const [id,index,name,why] of mq28AtlasEdits){const p=organModels[id]?.parts[index];if(!p||p.name!==name||p.why!==why)errors.push(id+':'+index);}
+   for(const [id,intro] of mq28AtlasIntros)if(organModels[id]?.intro!==intro)errors.push(id+':intro');
+   for(const r of mq28Theory){counts[r[0]]++;if(thBlocks[r[0]].filter(b=>b[0]===mq28TheoryTitle(r)&&b[1]===r[3]).length!==1)errors.push(r[0]+':'+r[1]);}
+   const sel=$('thSubject'),search=$('thSearch'),old=sel.value,query=search.value;
+   for(const r of mq28Theory){sel.value=r[0];search.value=mq28TheoryTitle(r);thRender();const details=[...$('thBlocks').querySelectorAll('details')];if(!details.some(el=>el.querySelector('summary')?.textContent===mq28TheoryTitle(r)&&el.querySelector('p')?.textContent===r[3]))errors.push('DOM:'+r[0]+':'+r[1]);}
+   sel.value=old;search.value=query;thRender();
+   return {counts,errors,descriptions:mq28AtlasEdits.length,intros:mq28AtlasIntros.length,unchanged:JSON.stringify(state)===before};
+  });
+  assert.deepEqual(theoryAudit,{counts:{bio:12,math:5,rus:1},errors:[],descriptions:25,intros:7,unchanged:true});
+  console.log('Atlas text identity and 18 extended theory cards, search and state preservation PASS');
+
 
 
 
