@@ -20,10 +20,15 @@ function mq74Render(){
   l.tasks.forEach((task,i)=>buttons.append(studyButton('Практика '+(i+1),()=>{if(plusMode==='diagnostic'){alert('Сначала заверши или останови текущую диагностику.');return;}plusOpen(task.key);})));
   el.append(buttons);
   const extended=mq74Deep.filter(x=>x.id===id&&x.code===l.code);
-  for(const q of extended)el.append(node('p','Развёрнутая практика: '+q.title+' · в разделе «Сложные задания» №'+q.n,'small'));
+  for(const q of extended)el.append(studyButton('Развёрнутая практика · '+q.title,()=>{location.hash='academy';showRoute(false);openAcademy('practice');dpId=q.id;dpKey=q.key;dpRender();$('deepPractice').open=true;$('deepPractice').scrollIntoView({block:'start'});}));
   root.append(el);
  }
  const link=node('a','Кодификатор 2027 · раздел 2');link.href=mq74Sources[id];link.target='_blank';link.rel='noopener';root.append(link);
 }
 $('mq74Subject').onchange=mq74Render;
 $('mq74Library').ontoggle=()=>{if($('mq74Library').open)mq74Render();};
+
+const mq74OriginalPlusRender=plusRender;
+plusRender=function(){mq74OriginalPlusRender();const q=plusTask();if(q.code)$('plusTitle').textContent='Код '+q.code+' · тематическая практика (ориентир №'+q.n+')';};
+const mq74OriginalDeepRender=dpRender;
+dpRender=function(){mq74OriginalDeepRender();const q=dpTask();if(q.code)$('dpTitle').textContent='Код '+q.code+' · '+q.title+' (ориентир №'+q.n+')';};
