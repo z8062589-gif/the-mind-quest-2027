@@ -45,4 +45,22 @@ check('same topic, different questions remain distinguishable',()=>{const a={typ
 check('duplicate exact action suppressed, original rows untouched',()=>{const a={type:'world',id:'bio',key:'bio:0'},rows=[{action:a,source:'one'},{action:{...a},source:'two'},{action:{type:'academy',id:'bio',index:0}}];const out=queue.mq81UniqueQueue(rows);assert.equal(out.length,2);assert.equal(rows.length,3);assert.equal(out[0],rows[0]);});
 check('broad topic actions are not deduplicated',()=>{const a={type:'world',id:'bio',topic:'Генетика'};assert.equal(queue.mq81UniqueQueue([{action:a},{action:a}]).length,2);});
 check('labels support Academy, workshop, deep and paper',()=>{assert.match(queue.mq81Detail({type:'academy',id:'bio',index:0}),/№ 1/);assert.match(queue.mq81Detail({type:'ws',id:'bio',mode:'flash',index:0}),/карточка 1/);assert.match(queue.mq81Detail({type:'deep',id:'bio',key:'x'}),/Контроль/);assert.match(queue.mq81Detail({type:'author-paper',paper:'bio-A',n:2}),/Эксперимент/);});
+const practice=vm.runInNewContext(read('assets/bio-papers-7.9.2.js')+'\n'+read('assets/rus-papers-7.9.2.js')+'\n;({bio:mq92Bio,rus:mq92Rus})');
+check('four new paper structures, original texts and complete solutions',()=>{
+ const diagramKeys=new Set(['chloroplast','flower','heart','nephron']);
+ for(const v of ['B','C'])for(const id of ['bio','rus']){
+  const p=practice[id][v],deep=id==='bio'?p.deep:[p.essay];
+  assert.equal(p.short.length,id==='bio'?21:26);assert.equal(deep.length,id==='bio'?7:1);
+  for(const [prompt,key,ex,unordered,diagram] of p.short){assert.ok([prompt,key,ex].every(x=>typeof x==='string'&&x.trim()));assert.ok(key.split(';').every(x=>x.trim()));if(unordered)assert.match(key,/^\d+$/);if(diagram)assert.ok(diagramKeys.has(diagram));}
+  for(const [title,prompt,steps,diagram] of deep){assert.ok(title&&prompt&&Array.isArray(steps)&&steps.length>=3&&steps.every(x=>typeof x==='string'&&x.trim()));if(diagram)assert.ok(diagramKeys.has(diagram));}
+  if(id==='rus')assert.ok(p.texts.length===2&&p.texts[1].length>1000);
+ }
+ assert.notEqual(practice.rus.B.texts[1],practice.rus.C.texts[1]);
+});
+check('advanced math task keys and worked solutions',()=>{
+ const sandbox={dpDeck:{math:[]},dpCoverage:()=>{}};
+ vm.runInNewContext(read('assets/math-depth-7.9.2.js'),sandbox);
+ const tasks=sandbox.dpDeck.math;assert.equal(tasks.length,9);assert.equal(new Set(tasks.map(x=>x.key)).size,9);
+ assert.ok(tasks.every(x=>x.n>=13&&x.n<=19&&x.prompt&&x.steps.length>=3));
+});
 console.log('Passed '+passed+' regression groups. Structure checks do not prove subject accuracy.');
