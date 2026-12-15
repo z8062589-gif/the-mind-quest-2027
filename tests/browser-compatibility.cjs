@@ -34,7 +34,9 @@ async function main(){
   }
   assert.deepEqual(layout,[]);
   await page.setViewportSize({width:375,height:812});
-  await page.evaluate(()=>{location.hash='home';showRoute(false);document.activeElement?.blur();window.scrollTo(0,0);});
+  // A new document has a defined sequential focus start; hash navigation retains the prior start.
+  await page.goto('http://127.0.0.1:'+server.address().port+'/#home',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>typeof mq29FocusContent==='function');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'mq29Skip');
   await page.keyboard.press('Enter');
@@ -42,6 +44,19 @@ async function main(){
   const studyNav=page.locator('[data-shell-nav=study]');await studyNav.focus();await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement===mq29CurrentHeading()&&location.hash==='#study'),true);
   assert.ok(await page.locator('#mq29ContinueStudy').isVisible());
+  // The study shortcut must not call a scroll-only handler while its target is hidden.
+  const resume=await page.evaluate(()=>{
+   const original=$('homeContinue').onclick;
+   const route=mq75Route;
+   let wasVisible=false,invoked=false;
+   // Wrap only this invocation in the isolated test. Production route refresh installs the handler.
+   const oldIntel=intelHome;
+   try{intelHome=function(){oldIntel();$('homeContinue').onclick=()=>{invoked=true;wasVisible=!$('character').hidden;};};$('mq29ContinueStudy').click();return {invoked,wasVisible};}
+   finally{intelHome=oldIntel;$('homeContinue').onclick=original;}
+  });
+  assert.deepEqual(resume,{invoked:true,wasVisible:true});
+  await page.evaluate(()=>mq75Route('study'));
+
   const mobile=await page.evaluate(()=>({font:parseFloat(getComputedStyle($('mq75Search')).fontSize),dock:document.querySelector('.shell-nav').getBoundingClientRect().height,padding:parseFloat(getComputedStyle(document.body).paddingBottom),scrollPadding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)}));
   assert.ok(mobile.font>=16&&mobile.padding>=mobile.dock&&mobile.scrollPadding>=mobile.dock,JSON.stringify(mobile));
   const theory=await page.evaluate(()=>{const r=mq28Theory[0],matches=mq75Find(r[2],r[0]).filter(x=>x.kind==='theory'&&x.title===r[2]);if(matches.length!==1)return false;matches[0].open();return [...$('thBlocks').querySelectorAll('details')].some(x=>x.open&&x.querySelector('summary')?.textContent===mq28TheoryTitle(r));});
