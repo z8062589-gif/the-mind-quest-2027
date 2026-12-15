@@ -14,6 +14,7 @@ function mq99MarkerLayout(parts){
  const placed=[];
  for(const p of parts){
   const valid=(x,y)=>x>=12&&x<=308&&y>=12&&y<=298&&placed.every(q=>Math.hypot(x-q.x,y-q.y)>=24);
+  if(valid(p.x,p.y)){placed.push({x:p.x,y:p.y});continue;}
   let best=null,dist=Infinity;
   for(let dy=-40;dy<=40;dy+=4)for(let dx=-40;dx<=40;dx+=4){const x=p.x+dx,y=p.y+dy,d=dx*dx+dy*dy;if(d<dist&&valid(x,y)){best={x,y};dist=d;}}
   if(!best){for(let y=12;y<=298;y+=24)for(let x=12;x<=308;x+=24){const d=(x-p.x)**2+(y-p.y)**2;if(d<dist&&valid(x,y)){best={x,y};dist=d;}}}
