@@ -31,13 +31,13 @@ async function main(){
    }finally{state=original;renderStats();save(false);}
   });
   assert.deepEqual(character,{xp:'125',level:'2',rank:'Хранитель искры',next:'75 XP до нового уровня',bar:'25%',count:'2',collapsed:true});
-  await page.locator('#homeCharacterDetails summary').click();assert.ok(await page.locator('#achievements').isVisible());
-  await page.locator('#homeCharacterDetails summary').click();
+  await page.locator('#homeCharacterDetails > summary').click();assert.ok(await page.locator('#achievements').isVisible());
+  await page.locator('#homeCharacterDetails > summary').click();
   console.log('Visible home level, XP and expandable achievements PASS');
   // Reward collection and finite world-topic route.
   const snapshot=await page.evaluate(()=>JSON.stringify(state));
   await page.evaluate(()=>{state.days={[day]:{bio:true,math:true}};state.answered=Object.fromEntries(warmBank('bio').slice(0,20).map(q=>[q.key,true]));renderStats();});
-  await page.locator('#homeCharacterDetails summary').first().click();
+  await page.locator('#homeCharacterDetails > summary').first().click();
   assert.equal(await page.locator('#mqRelicLevels .mq-relic-card').count(),12);
   assert.equal(await page.locator('#mqRelicQuests .mq-level-quest').count(),10);
   const oldXp=await page.evaluate(()=>total());
