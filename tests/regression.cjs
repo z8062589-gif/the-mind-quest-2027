@@ -10,7 +10,7 @@ check('release/cache version match',()=>{const v=html.match(/id="appVersion">([^
 check('cache contains every local script and linked stylesheet/manifest',()=>{for(const p of [...scripts,...[...html.matchAll(/<link\b[^>]*href="\.\/([^"]+)"[^>]*>/g)].map(m=>m[1])])assert.ok(assets.includes(p),p);for(const p of assets)assert.ok(fs.existsSync(path.join(root,p)),p);});
 check('all loaded classic scripts and inline scripts parse',()=>{for(const p of [...scripts,'sw.js'])new vm.Script(read(p),{filename:p});for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g))if(!/\bsrc=/.test(m[1]))new vm.Script(m[2],{filename:'inline index'});});
 check('no duplicate static DOM IDs',()=>{const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);});
-const bank=vm.runInNewContext(read('assets/bank-7.7.3.js')+'\n;({quizzes,curriculum,extraWarm,academyExtra})');
+const bank=vm.runInNewContext(read('assets/bank-7.7.3.js')+'\n'+read('assets/bank-audit-7.9.1.js')+'\n;({quizzes,curriculum,extraWarm,academyExtra})');
 function validChoice(q){assert.ok(typeof q[0]==='string'&&q[0].trim());assert.ok(Array.isArray(q[1])&&q[1].length>=2&&q[1].every(v=>typeof v==='string'&&v.trim()));assert.ok(Number.isInteger(q[2])&&q[2]>=0&&q[2]<q[1].length);assert.ok(typeof q[3]==='string'&&q[3].trim());}
 function validShort(q){assert.ok(typeof q[0]==='string'&&q[0].trim());assert.ok(typeof q[1]==='string'&&q[1].trim());assert.ok(typeof q[2]==='string'&&q[2].trim());assert.ok(typeof q[3]==='string'&&q[3].trim());}
 const counts={base:0,warm:0},duplicates=[];
@@ -28,6 +28,7 @@ for(const id of ['bio','math','rus']){
   counts.warm+=entries.length;
  });
 }
+check('reviewed bank preserves expected keys and correct option indexes',()=>{assert.equal(bank.academyExtra.rus[8].q[2],2);assert.equal(bank.academyExtra.rus[8].q[1][2],'экономный');assert.ok(bank.academyExtra.bio[26].q[2].split(';').includes('триплоидный'));assert.ok(bank.academyExtra.bio[84].q[2].split(';').includes('митральный клапан'));assert.ok(bank.curriculum.bio[0][2].split(';').includes('генетики'));});
 console.log('Bank counts:',JSON.stringify(counts),'exact duplicate candidates:',JSON.stringify(duplicates));
 const app=read('assets/app-7.8.0.js'),start=app.indexOf('const cloneData='),end=app.indexOf('function cloudNotice(',start);
 assert.ok(start>=0&&end>start);
