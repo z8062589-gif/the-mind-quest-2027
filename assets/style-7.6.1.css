@@ -133,3 +133,5 @@ h1,h2,h3,h4,.serif{font-family:Georgia,'Times New Roman',serif;letter-spacing:0}
 #mqWeekPanel .row{align-items:center;flex-wrap:wrap}
 #mqWeekPanel button{min-height:40px}
 @media(max-width:480px){#mqReviewDays{grid-template-columns:repeat(4,minmax(0,1fr))}.foundation-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.foundation-metrics article:last-child{grid-column:1/-1}.mq-week-row{grid-template-columns:38px minmax(0,1fr) 45px;gap:5px}}
+
+#journeyRelics{grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:7px;margin:10px 0}#journeyRelics[hidden]{display:none}
