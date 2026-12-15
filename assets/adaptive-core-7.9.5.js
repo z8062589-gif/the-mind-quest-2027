@@ -59,12 +59,13 @@ const mq95Minutes={shift:15,recovery:0,normal:45,deep:90,rest:0,light:15,exam:0,
 function mq95CalendarDay(date,config,weak={}){
  const dates={...mq95Dates,...(config?.dates||{})},open=mq95Subjects.filter(id=>mq95Date(dates[id])&&date<dates[id]);
  const exams=mq95Subjects.filter(id=>date===dates[id]);
- if(exams.length)return {date,kind:'exam',minutes:0,subjects:[],exams};
- if(!open.length)return {date,kind:'done',minutes:0,subjects:[]};
+ 
  const anchor=config?.anchor,cycle=mq95Date(anchor)?((mq95Diff(date,anchor)%5)+5)%5:null;
  const dow=new Date(date+'T00:00:00Z').getUTCDay();
  let kind=cycle===null?['rest','normal','normal','normal','normal','light','deep'][dow]:['shift','recovery','normal','deep','normal'][cycle];
  const override=config?.overrides?.[date];if(['shift','recovery','normal','deep','rest','light'].includes(override))kind=override;
+ if(exams.length)return {date,kind:'exam',minutes:0,subjects:[],exams,conflict:['shift','recovery'].includes(kind)?kind:null};
+ if(!open.length)return {date,kind:'done',minutes:0,subjects:[]};
  const eve=open.filter(id=>mq95Diff(dates[id],date)===1);
  if(eve.length&&mq95Minutes[kind]>0)kind='eve';
  const minutes=mq95Minutes[kind],count=minutes>=90?3:minutes>=45?2:minutes>0?1:0;
