@@ -252,6 +252,11 @@ async function main(){
   assert.equal(revisedAnchors.length,31);
   const remainingRevised=atlasGeometry.markerOutsideFill.filter(x=>revisedAnchors.includes(x));
   console.log('Second atlas revision:',JSON.stringify({reviewed:revisedAnchors.length,inside:revisedAnchors.length-remainingRevised.length,remaining:remainingRevised}));
+  const thirdRevision=await page.evaluate(()=>mq23AtlasAnchors.map(([id,index])=>id+':'+index));
+  assert.equal(thirdRevision.length,27);
+  const thirdOutside=atlasGeometry.markerOutsideFill.filter(x=>thirdRevision.includes(x));
+  console.log('Third atlas revision:',JSON.stringify({reviewed:27,inside:27-thirdOutside.length,remaining:thirdOutside}));
+  // Report all residual candidates explicitly; they require manual review before 8.0.
   // Do not turn a geometry check into a claim of subject accuracy.
   const targeted=await page.evaluate(()=>{
    const lessons=mq21Lessons.map(l=>({code:l.id+':'+l.code,count:l.tasks.length,registered:mq74Lessons.includes(l)&&l.tasks.every(q=>plusByKey.get(q.key)===q&&plusDeck[q.id].includes(q))}));
