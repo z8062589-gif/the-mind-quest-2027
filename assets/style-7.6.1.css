@@ -116,3 +116,7 @@ h1,h2,h3,h4,.serif{font-family:Georgia,'Times New Roman',serif;letter-spacing:0}
 .mq-error-steps span{display:grid;place-items:center;width:26px;height:26px;border:1px solid #5b614d;border-radius:5px;color:#b1b19b;font-size:12px}
 .mq-error-steps .done{background:#506747;color:#fff;border-color:#94a984}
 #mqErrorPanel button{min-height:40px;white-space:normal}
+
+#mqErrorReturn[hidden],#mqRouteStatus[hidden]{display:none}
+#mqErrorReturn{margin:0 0 12px}
+.mq-route-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #414b39}.mq-route-status-row>span:first-child{flex:1;min-width:120px;overflow-wrap:anywhere}.mq-route-status-row button{min-height:40px;white-space:normal}.mq-route-status-row .row{gap:5px;flex-wrap:wrap}
