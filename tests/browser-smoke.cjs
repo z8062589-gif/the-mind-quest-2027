@@ -40,9 +40,9 @@ async function main(){
     if(!m.title||!m.intro||!m.base||!Array.isArray(m.parts)||m.parts.length<2){bad.push(id);continue;}
     for(const [i,p] of m.parts.entries())if(!p.name||!p.why||!p.d||!p.color||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>320||p.y<0||p.y>310)bad.push(id+':'+i);
    }
-   return {count,bad,added:Object.keys(mq83Models)};
+   return {count,bad,added:[...Object.keys(mq83Models),...Object.keys(mq84Models)]};
   });
-  assert.deepEqual(atlas.count,{anatomy:28,botany:17,zoology:14,cell:18});assert.deepEqual(atlas.bad,[]);assert.equal(atlas.added.length,10);
+  assert.deepEqual(atlas.count,{anatomy:28,botany:17,zoology:14,cell:25});assert.deepEqual(atlas.bad,[]);assert.equal(atlas.added.length,17);
   await page.setViewportSize({width:375,height:900});
   for(const id of atlas.added){
    await page.evaluate(id=>{mq75OpenAtlas(id);},id);
