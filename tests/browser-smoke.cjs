@@ -78,7 +78,7 @@ async function main(){
    for(const [id,m] of Object.entries(organModels)){
     organId=id;organStart('explore');const svg=$('organDrawing').querySelector('svg'),paths=[...svg.children].filter(e=>e.tagName.toLowerCase()==='path').slice(-m.parts.length);
     for(const [i,p] of m.parts.entries()){
-     total++;if(!paths[i]?.isPointInFill(new DOMPoint(p.x,p.y)))miss.push(id+':'+i);
+     total++;const point=svg.createSVGPoint();point.x=p.x;point.y=p.y;if(!paths[i]?.isPointInFill(point))miss.push(id+':'+i);
      for(let j=i+1;j<m.parts.length;j++)if(Math.hypot(p.x-m.parts[j].x,p.y-m.parts[j].y)<22)overlap.push(id+':'+i+'/'+j);
     }
    }
