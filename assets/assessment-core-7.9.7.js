@@ -26,7 +26,7 @@ function mq97Mode(subject,n,q){
  if(subject!=='bio')return 'exact';
  if(q[3])return 'set';
  if([8,12,16].includes(n)||/расположи|последовательност/i.test(q[0]))return 'sequence';
- if([2,6,10,14,19,20].includes(n)&&/соотнеси|соответствие|пропуск|АБВГ/i.test(q[0]))return 'match1';
+ if([2,6,10,14,18,19,20].includes(n)&&/соотнеси|соответствие|пропуск|АБВГ/i.test(q[0]))return 'match1';
  return 'exact';
 }
 function mq97Partial(mode,key,raw){
