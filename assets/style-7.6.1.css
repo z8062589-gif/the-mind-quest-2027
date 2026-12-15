@@ -64,3 +64,24 @@ h1,h2,h3,h4,.serif{font-family:Georgia,'Times New Roman',serif;letter-spacing:0}
 .mq-character-details[open]>summary{margin-bottom:10px}
 .mq-character-details p{margin:6px 0 10px}
 @media(max-width:420px){.mq-character-progress{padding:11px 12px}.mq-character-main{gap:10px}.mq-character-xp{font-size:12px;line-height:1.35}}
+
+/* Collectibles and visible daily status. */
+.mq-relic-title{color:#cdb47c;font-size:12px;margin:4px 0 0;overflow-wrap:anywhere}
+#mqRelicSummary{display:block;color:var(--muted);font-size:11px;margin-top:3px;font-weight:normal}
+#mqRelicCollection{margin:12px 0 0;border-top:1px solid #414b39;padding-top:10px}
+.mq-relic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:10px 0 18px}
+.mq-relic-card,.mq-level-quest{min-width:0;border:1px solid #515642;border-radius:7px;padding:12px;background:#1c261e;overflow-wrap:anywhere}
+.mq-relic-heading{display:flex;align-items:center;gap:12px}
+.mq-relic-glyph{display:grid;place-items:center;flex:0 0 42px;min-height:42px;border:1px solid #8e815c;border-radius:50%;font:26px Georgia,serif;color:#e1c78d;background:#29362a}
+.mq-relic-card h4,.mq-level-quest h4{margin:0;color:#e6cc98;font-size:16px;line-height:1.25}
+.mq-relic-card p,.mq-level-quest p{margin:5px 0 8px}
+.mq-relic-lore{font-size:13px;font-style:italic;line-height:1.5}
+.mq-relic-locked{background:#1b201a}
+.mq-relic-locked .mq-relic-glyph{color:#aaa58f;border-color:#565b4a}
+.mq-relic-card button,.mq-level-quest button,#mqDayProgress button{min-height:44px;white-space:normal;max-width:100%;margin-top:8px}
+.mq-relic-card details>summary{font-size:13px;padding:5px 0}
+.mq-level-quest .mq-relic-card{margin-top:10px;background:#222e22}
+#mqDayProgress{border:1px solid #515642;background:#1c261e;padding:12px;border-radius:7px;margin:12px 0}
+#mqDayProgress p{margin:5px 0}
+#mqDayProgress h4{margin:0 0 6px;color:#e6cc98}
+#mqDayProgress a{display:block;margin-top:9px}
