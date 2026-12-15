@@ -96,4 +96,47 @@ check('cloud merge preserves independent exams and finished answer snapshot',()=
  const out=merge({authorExamAttempts:{x:a}},{authorExamAttempts:{x:b}},{authorExamAttempts:{x:c,y:c}},[],[]);
  assert.equal(out.authorExamAttempts.x.finished,1500);assert.equal(out.authorExamAttempts.x.answers[1],'135');assert.equal(out.authorExamAttempts.x.answers[2],undefined);assert.ok(out.authorExamAttempts.y);
 });
+const adapt=vm.runInNewContext(read('assets/adaptive-core-7.9.5.js')+'\n;({mq95Date,mq95Day,mq95Review,mq95DiagnosticKeys,mq95Level,mq95Choose,mq95CalendarDay})');
+const de=(key,day,result)=>({key,day,result});
+const syntheticDeck=[{key:'a',n:1,level:2},{key:'b',n:1,level:2},{key:'c',n:1,level:2},{key:'hard',n:1,level:3},{key:'d',n:2,level:2}];
+check('expanded diagnostics choose one distinct key per number and rotate prior questions',()=>{
+ const keys=adapt.mq95DiagnosticKeys(syntheticDeck,[de('a','2026-12-14','ok')],2,'2026-12-15');
+ assert.equal(json(keys),json(['b','d']));assert.equal(adapt.mq95DiagnosticKeys(syntheticDeck,[],3,'2026-12-15').length,2);
+});
+check('spaced reviews use independent days and 1,3,7,14,30 intervals',()=>{
+ const events=[de('a','2026-12-01','ok'),de('a','2026-12-01','ok')];
+ assert.equal(adapt.mq95Review(events,'2026-12-01').due,'2026-12-02');
+ events.push(de('a','2026-12-02','ok'));assert.equal(adapt.mq95Review(events,'2026-12-02').due,'2026-12-05');
+ events.push(de('a','2026-12-03','ok'));assert.equal(adapt.mq95Review(events,'2026-12-03').due,'2026-12-05');
+ events.push(de('a','2026-12-05','ok'));assert.equal(adapt.mq95Review(events,'2026-12-05').due,'2026-12-12');
+ events.push(de('a','2026-12-12','ok'));assert.equal(adapt.mq95Review(events,'2026-12-12').due,'2026-12-26');
+ events.push(de('a','2026-12-26','ok'));assert.equal(adapt.mq95Review(events,'2026-12-26').due,'2027-01-25');
+ assert.equal(adapt.mq95Review(events,'2027-01-25').dueNow,true);
+});
+check('hints and wrong answers reset interval even if solved again on the same day',()=>{
+ const ev=[de('a','2026-12-01','ok'),de('a','2026-12-02','ok'),de('a','2026-12-05','hint'),de('a','2026-12-05','ok'),de('a','2026-12-31','wrong')];
+ const r=adapt.mq95Review(ev,'2026-12-05');assert.equal(r.stage,0);assert.equal(r.due,'2026-12-06');assert.equal(r.bad,true);
+ assert.equal(adapt.mq95Review(ev,'2026-12-06').dueNow,true);
+});
+check('difficulty promotion requires different questions and days; weakness demotes',()=>{
+ const events=[de('a','2026-12-01','ok'),de('b','2026-12-01','ok'),de('c','2026-12-02','ok'),de('a','2026-12-02','ok')];
+ assert.equal(adapt.mq95Level(syntheticDeck,events,1,'2026-12-03').level,3);
+ assert.equal(adapt.mq95Level(syntheticDeck,events,1,'2026-12-03',true).level,2);
+ assert.equal(adapt.mq95Level(syntheticDeck,events.concat(de('b','2026-12-03','wrong')),1,'2026-12-03').level,2);
+ assert.equal(adapt.mq95Level(syntheticDeck,Array.from({length:10},()=>de('a','2026-12-01','ok')),1,'2026-12-03').level,2);
+ assert.equal(adapt.mq95Choose(syntheticDeck,[], '2026-12-03','',1).q.level,2);
+ const due=adapt.mq95Choose(syntheticDeck,[de('b','2026-12-01','wrong')],'2026-12-02','a',1);assert.equal(due.q.key,'b');
+});
+check('shift-aware calendar, recovery and exceptions do not exceed daily budget',()=>{
+ const c={anchor:'2026-12-15',dates:{bio:'2027-06-15',math:'2027-06-07',rus:'2027-06-04'},overrides:{}};
+ const pattern=Array.from({length:5},(_,i)=>adapt.mq95CalendarDay(adapt.mq95Day('2026-12-15',i),c));
+ assert.equal(json(pattern.map(d=>d.minutes)),json([15,0,45,90,45]));
+ for(const d of pattern)assert.equal(d.subjects.reduce((n,x)=>n+x.minutes,0),d.minutes);
+ c.overrides['2026-12-18']='rest';assert.equal(adapt.mq95CalendarDay('2026-12-18',c).minutes,0);
+ assert.equal(adapt.mq95CalendarDay('2027-06-04',c).kind,'exam');
+ assert.ok(adapt.mq95CalendarDay('2027-06-05',c).subjects.every(x=>x.id!=='rus'));
+ assert.equal(adapt.mq95CalendarDay('2027-06-16',c).kind,'done');
+ c.anchor='2027-06-04';assert.equal(adapt.mq95CalendarDay('2027-06-04',c).conflict,'shift');
+ assert.equal(adapt.mq95Date('2027-02-30'),false);
+});
 console.log('Passed '+passed+' regression groups. Structure checks do not prove subject accuracy.');
