@@ -71,16 +71,15 @@
   groupSelect.addEventListener('change',()=>{
     if(!select.options.length)initOrgans();
     filterModels(groupSelect.value);
-    if(human.hidden)selectShortcut(groupSelect.value==='anatomy'?'heart':groupSelect.value);
   });
   const sourcePanels=Array.from(document.querySelectorAll('[data-atlas-source]'));
-  let atlasView='cardio';
+  let atlasView=null;
   function showSources(group){
     sourcePanels.forEach(el=>{el.hidden=el.dataset.atlasSource!==group;});
   }
   function showAtlas(target){
     atlasView=target;
-    if(target==='cardio'){
+    if(target===null||target==='cardio'){
       human.hidden=false;
       panel.hidden=true;
       showSources('anatomy');
