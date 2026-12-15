@@ -1,3 +1,10 @@
+# 7.7.5 · Topic navigation and deferred rendering
+
+- Eight new modules (19 total), 16 new short-answer and five developed-answer tasks (158 and 70 records total); 61 atlas models unchanged. Codes linked in CODIFIER-MAP-2027.md, not a full codifier certification.
+- Study hub search indexes 19 topic modules, 74 base reference entries and 61 atlas models on first nonempty search (154 entries). Subject filter, up to 12 results, direct links, topic search and return from exercises. Mobile-specific scoped styles; no changes to account/storage schemas or five main sections.
+- Four existing simulations initialize once when their details panel is open and visible, rather than at page load. JavaScript assets still load normally and are precached. No measured browser speedup claimed.
+- 373 targeted bank/navigation assertions and 18 deferred-render assertions passed in simulated DOM. The 142 old short and 65 old developed records matched byte-for-byte; all 61 atlas navigation targets tested through mocked UI. Existing progress fixture unchanged. 23 external scripts precached; real device/browser/cloud/offline tests and full subject audit remain pending.
+
 # 7.7.4 · Selected codifier gaps
 
 - Added 11 topic modules with 33 original explanatory paragraphs, 22 short and five developed exercises. All new records have content codes and append-only IDs. The Academy information tab provides direct practice links; task numbers remain learning guides rather than verified KIM mappings.
