@@ -581,7 +581,7 @@ async function main(){
   const copy=x=>JSON.parse(JSON.stringify(x));
   async function mockRequest({route,method,body}){
    if(method==='GET')return {data:remote?[copy(remote)]:[]};
-   if(method==='POST'){if(remote)return {status:409,error:'duplicate'};remote={payload:copy(body.payload),revision:body.revision};return {data:null};}
+   if(method==='POST'){if(remote)return {status:409,error:'duplicate'};remote={payload:copy(body.payload),revision:body.revision};return {data:[{revision:remote.revision}]};}
    if(method==='PATCH'){
     if(lateOnce){const fn=lateOnce;lateOnce=null;await fn();}
     const revision=Number(route.match(/revision=eq\.(\d+)/)?.[1]);
@@ -642,6 +642,45 @@ async function main(){
    const conflict=await B.evaluate(()=>JSON.parse(localStorage.getItem('mind-quest-sasha-v1-cloud-conflict')));
    assert.equal(conflict.local.authorPaperDrafts['bio-A']['1'],'B conflict');assert.equal(conflict.remote.authorPaperDrafts['bio-A']['1'],'A conflict');
    console.log('Two isolated profiles, mocked cloud CAS, offline recovery and conflict backup PASS');
+   // Guard against unexpected server responses; no writes may follow a bad read.
+   await A.waitForFunction(()=>!cloudBusy);
+   const failures=await A.evaluate(async()=>{
+    const original=cloudRequest,baseline=cloneData(cloudBase),before=JSON.stringify(state),results=[];
+    const cases=[null,[{payload:cloneData(state),revision:0}],[{payload:JSON.parse('{"version":1,"days":{},"modes":{},"answered":{},"rest":{},"journal":{},"__proto__":{"bad":true}}'),revision:1}],[]];
+    try{
+     for(const rows of cases){let writes=0;cloudRequest=async(route,{method='GET'}={})=>{if(method==='GET')return rows;writes++;throw Error('unexpected write');};await cloudSync(true);results.push(!cloudReady&&writes===0&&JSON.stringify(state)===before&&sameData(cloudBase,baseline));}
+     return results;
+    }finally{cloudRequest=original;}
+   });
+   assert.deepEqual(failures,[true,true,true,true]);
+   const ownerGuard=await A.evaluate(()=>{
+    let denied=false;try{mq30BindOwner('different-account',cloudConfig.url);}catch{denied=true;}
+    return denied&&readLocal(mq30OwnerKey).account==='synthetic';
+   });
+   assert.equal(ownerGuard,true);
+   const history=await B.evaluate(()=>{
+    const k=key+'-cloud-conflict',old=readLocal(k);
+    keepConflict({sample:1},{sample:2},['sample']);
+    const previous=readLocal(k+'-previous'),latest=readLocal(k);
+    const original=Storage.prototype.setItem;let rejected=false;
+    try{Storage.prototype.setItem=function(name,value){if(name===k)throw Error('synthetic quota');return original.call(this,name,value);};try{keepConflict({sample:3},{sample:4},['sample']);}catch{rejected=true;}}
+    finally{Storage.prototype.setItem=original;}
+    return {previous:sameData(previous,old),latest:latest.local.sample===1,rejected,retained:readLocal(k).local.sample===1};
+   });
+   assert.deepEqual(history,{previous:true,latest:true,rejected:true,retained:true});
+   const logout=await B.evaluate(async()=>{
+    const original=cloudRequest,confirmOld=window.confirm;let revoked=false;
+    try{
+     window.confirm=()=>true;
+     cloudRequest=async(route,options)=>{if(route.startsWith('/auth/v1/logout?')){revoked=true;return null;}return original(route,options);};
+     writeLocal(cloudSessionKey,cloudSession);
+     await $('cloudLogout').onclick();
+     return {revoked,cleared:cloudSession===null&&localStorage.getItem(cloudSessionKey)===null,owner:readLocal(mq30OwnerKey)?.account==='synthetic',retained:!!state.authorPaperDrafts?.['bio-A']};
+    }finally{cloudRequest=original;window.confirm=confirmOld;}
+   });
+   assert.deepEqual(logout,{revoked:true,cleared:true,owner:true,retained:true});
+   console.log('Cloud malformed/missing row guards, account binding, retained conflict history/quota failure and local+mock server logout PASS');
+
   }finally{await ca.close();await cb.close();}
   console.log('Browser smoke tests PASS');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
