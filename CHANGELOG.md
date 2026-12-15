@@ -1,3 +1,9 @@
+# 7.7.6 · Personal study compass
+
+- Enhanced the existing Compass on Today and Progress, rather than adding a second study plan. It uses existing events and draft stores, latest outcomes across four canonical duplicate groups, overdue repetitions, and mode-dependent limits (one, two or three focus items after warm-up; rest mode has none). Unmarked saved drafts receive highest priority; resolved short/developed errors no longer enter this queue. Other lab queues retain their prior logic.
+- Direct theory links use explicit content codes when available, otherwise clearly labelled position-based references. Opening a recommended short task preserves an active diagnostic. The primary Today button follows the first recommendation after warm-up; no new persistent data, storage key, learning IDs or sync schema.
+- 26 assertions passed for event-based planning and links, five for primary home action transitions, in isolated simulated UI using actual exercise banks. Versioned module, inline script and service worker syntax checked; all 24 external scripts listed in precache. Real browser/device, real account data and performance were not tested. No new educational content in this release.
+
 # 7.7.5 · Topic navigation and deferred rendering
 
 - Eight new modules (19 total), 16 new short-answer and five developed-answer tasks (158 and 70 records total); 61 atlas models unchanged. Codes linked in CODIFIER-MAP-2027.md, not a full codifier certification.
