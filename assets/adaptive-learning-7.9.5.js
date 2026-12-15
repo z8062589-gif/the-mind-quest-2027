@@ -1,5 +1,8 @@
 'use strict';
 // Preserve all existing 12-question diagnostic attempts and exercise keys.
+const mq95Extra=[{"key":"mq95-diag-bio-3","id":"bio","n":3,"p":"В клетках диплоидного вида 2n=18. Сколько молекул ядерной ДНК в одной клетке после нормального мейоза II и цитокинеза?","ans":"9","ex":"Гаплоидная клетка имеет n=9 однохроматидных хромосом.","level":2},{"key":"mq95-diag-bio-4","id":"bio","n":4,"p":"При полном доминировании скрестили Aa × aa. Какой процент потомства имеет рецессивный фенотип при одинаковой жизнеспособности?","ans":"50","ex":"Гаметы первого родителя A и a по 1/2, второго — только a; половина потомства aa.","level":2},{"key":"mq95-diag-bio-21","id":"bio","n":21,"p":"В одинаковых условиях в контроле проросло 18 семян из 30, в опыте — 12 из 30. На сколько процентных пунктов уменьшилась доля проросших?","ans":"20","ex":"60%−40%=20 процентных пунктов.","level":2},{"key":"mq95-diag-math-2","id":"math","n":2,"p":"Найди скалярное произведение векторов (4; −3) и (2; 5).","ans":"-7","ex":"4·2+(−3)·5=8−15=−7.","level":2},{"key":"mq95-diag-math-5","id":"math","n":5,"p":"Два независимых события имеют вероятности 0,6 и 0,75. Найди вероятность того, что ни одно из них не произойдёт.","ans":"0,1","ex":"(1−0,6)(1−0,75)=0,4·0,25=0,1.","level":2},{"key":"mq95-diag-math-12","id":"math","n":12,"p":"Найди наименьшее значение f(x)=x²−6x+11 на отрезке [−1;4].","ans":"2","ex":"f(x)=(x−3)²+2; точка x=3 входит в отрезок.","level":2},{"key":"mq95-diag-rus-4","id":"rus","n":4,"p":"Выбери нормативные ударения: 1) свЁкла; 2) тортЫ; 3) красИвее; 4) облегчИть; 5) кУхонный. Запиши цифры по возрастанию.","ans":"1345","ex":"Нормативно тОрты; остальные отмеченные ударения верны.","level":2},{"key":"mq95-diag-rus-15","id":"rus","n":15,"p":"Вставь Н или НН: «ветре..ый день». Запиши прилагательное целиком.","ans":"ветреный","ex":"Ветреный — исключение с одной Н.","level":2},{"key":"mq95-diag-rus-20","id":"rus","n":20,"p":"Укажи позиции запятых: Я заметил (1) что (2) когда ветер стих (3) море стало спокойнее. Цифры по возрастанию.","ans":"123","ex":"Выделяется изъяснительное придаточное, а внутри него — придаточное времени; при отсутствии соотносительного «то» запятая на стыке союзов нужна.","level":2}];
+for(const q of mq95Extra){if(plusByKey.has(q.key))throw Error('Duplicate '+q.key);plusDeck[q.id].push(q);plusByKey.set(q.key,q);}
+dpCoverage();
 let mq95Selection=null,mq95Cache=null;
 function mq95State(){
  const events=plusEvents();
@@ -77,7 +80,7 @@ intelQueue=function(events){
  }
  return q.sort((a,b)=>(a.priority??3)-(b.priority??3)||(b.repeats||0)-(a.repeats||0)||String(a.at||'').localeCompare(String(b.at||'')));
 };
-function mq95Config(){const c=state.studyCalendar||{};return {dates:{...mq95Dates,...(c.dates||{})},anchor:mq95Date(c.anchor)?c.anchor:'',overrides:c.overrides&&typeof c.overrides==='object'?c.overrides:{}};}
+function mq95Config(){const c=state.studyCalendar||{};return {dates:{...mq95Dates,...(c.dates||{})},anchor:Object.hasOwn(c,'anchor')?(mq95Date(c.anchor)?c.anchor:''):'2026-12-15',overrides:c.overrides&&typeof c.overrides==='object'?c.overrides:{}};}
 const mq95Kind={shift:'Смена',recovery:'После смены · восстановление',normal:'Обычный день',deep:'Свободный день',rest:'Отдых',light:'Лёгкий день',exam:'Экзамен',eve:'Накануне экзамена',done:'Все даты прошли'};
 function mq95Weakness(){
  const out={bio:0,math:0,rus:0};for(const id of mq95Subjects)out[id]=mq95ExamWeak(id).length;
@@ -86,16 +89,16 @@ function mq95Weakness(){
 }
 function mq95CalendarFields(){
  const c=mq95Config();for(const id of mq95Subjects)$('mq95Date-'+id).value=c.dates[id];
- $('mq95Anchor').value=c.anchor;$('mq95CalendarFrom').value=day;$('mq95OverrideDate').value=day;
+ $('mq95Anchor').value=c.anchor;if(!mq95Date($('mq95CalendarFrom').value))$('mq95CalendarFrom').value=day;if(!mq95Date($('mq95OverrideDate').value))$('mq95OverrideDate').value=day;
 }
 function mq95CalendarRender(){
  const c=mq95Config(),weak=mq95Weakness(),start=mq95Date($('mq95CalendarFrom').value)?$('mq95CalendarFrom').value:day,root=$('mq95CalendarRows'),today=mq95CalendarDay(day,c,weak);
  $('mq95CalendarToday').textContent=mq95Kind[today.kind]+' · '+today.minutes+' мин'+(today.subjects.length?' · '+today.subjects.map(s=>finalConfig[s.id].name).join(', '):'');
  $('mq95CalendarApply').disabled=today.kind==='done';
  root.replaceChildren();
- for(let i=0;i<14;i++){const d=mq95CalendarDay(mq95Day(start,i),c,weak),el=node('div',undefined,'bio-description');el.append(node('h4',d.date+' · '+mq95Kind[d.kind]+(d.minutes?' · '+d.minutes+' мин':'')));if(d.exams?.length)el.append(node('p',d.exams.map(id=>finalConfig[id].name).join(', '),'small'));for(const s of d.subjects)el.append(node('p',finalConfig[s.id].name+' · '+s.minutes+' мин · '+s.stage,'small'));root.append(el);}
+ for(let i=0;i<14;i++){const d=mq95CalendarDay(mq95Day(start,i),c,weak),el=node('div',undefined,'bio-description');el.append(node('h4',d.date+' · '+mq95Kind[d.kind]+(d.minutes?' · '+d.minutes+' мин':'')));if(d.exams?.length)el.append(node('p',d.exams.map(id=>finalConfig[id].name).join(', ')+(d.conflict?' · проверь график: '+mq95Kind[d.conflict]:''),'small'));for(const s of d.subjects)el.append(node('p',finalConfig[s.id].name+' · '+s.minutes+' мин · '+s.stage,'small'));root.append(el);}
  const end=Object.values(c.dates).filter(mq95Date).sort().at(-1),summary=$('mq95CalendarSummary');summary.replaceChildren();
- if(!end||day>end)return;
+ if(!end||day>end){$('mq95CalendarOverrides').replaceChildren();return;}
  let days=0,minutes=0,rest=0,byId={bio:0,math:0,rus:0};
  for(let d=day;d<=end&&days<730;d=mq95Day(d,1)){const a=mq95CalendarDay(d,c,weak);days++;minutes+=a.minutes;if(!a.minutes)rest++;for(const s of a.subjects)byId[s.id]+=s.minutes;}
  summary.append(node('p','До последней введённой даты: '+days+' календарных дней (включая сегодня), '+Math.round(minutes/60*10)/10+' ч плановой подготовки, '+rest+' дней без учебной нагрузки, включая экзамены. Прогноз пересчитывается, это не фактические часы.','small'));
