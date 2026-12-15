@@ -40,6 +40,14 @@ async function main(){
   await page.locator('#homeCharacterDetails > summary').first().click();
   assert.equal(await page.locator('#mqRelicLevels .mq-relic-card').count(),12);
   assert.equal(await page.locator('#mqRelicQuests .mq-level-quest').count(),10);
+  await page.locator('[data-relic-tab="path"]').click();
+  assert.equal(await page.locator('#journeyRelics .mq-relic-card').count(),10);
+  assert.ok(await page.locator('#journeyRelics').isVisible());
+  assert.ok(await page.locator('#mqRelicLevels').isHidden());
+  await page.locator('#journeyRelics .mq-relic-tile-button').first().click();
+  assert.match(await page.locator('#mqRelicDetail').textContent(),/Первая искра/);
+  await page.locator('[data-relic-tab="levels"]').click();
+
   const oldXp=await page.evaluate(()=>total());
   await page.locator('#mqRelicLevels .mq-relic-tile-button').first().click();
   await page.locator('#mqRelicDetail').getByRole('button',{name:'Забрать артефакт'}).click();
@@ -81,7 +89,7 @@ async function main(){
   await page.evaluate(raw=>{state=JSON.parse(raw);warmIndexSource=null;save(false);refreshAfterCloud();},snapshot);
   console.log('Relic claims, cosmetic title, finite botany topic and saved day completion PASS');
   await page.evaluate(()=>mq75Route('journey'));
-  assert.match(await page.locator('#mqRelicWorldSummary').textContent(),/из 22 новых артефактов/);
+  assert.match(await page.locator('#mqRelicWorldSummary').textContent(),/из 32 артефактов/);
   await page.locator('#mqRelicWorldOpen').click();
   assert.equal(await page.evaluate(()=>location.hash),'#home');
   assert.ok(await page.locator('#mqRelicCollection').isVisible());
