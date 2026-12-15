@@ -1,0 +1,73 @@
+'use strict';
+// Finite world practice, visible daily activity and explicit end-of-day confirmation.
+function mqDayEventKey(e){return [e.src,e.id,e.src==='warm'?mq98WarmCanonical(e.key):e.src==='plus'?mq73Canonical(e.key):e.key].join('|');}
+function mqDayEvidence(){
+ const events=intelEvents(),prior=new Set(),today=new Map(),days=state.days?.[day]||{};
+ for(const e of events){const k=mqDayEventKey(e);if(e.day<day&&['wrong','hint'].includes(e.result))prior.add(k);if(e.day===day){const g=today.get(k)||{id:e.id,ok:false,bad:false};if(e.result==='ok')g.ok=true;else g.bad=true;today.set(k,g);}}
+ const reviews=[...today].filter(([k])=>prior.has(k));
+ return {today,prior,reviewed:reviews.length,clean:reviews.filter(([,g])=>g.ok&&!g.bad).length,solved:[...today.values()].filter(g=>g.ok).length,subjects:subjects.map(u=>({id:u.id,name:u.name,attempted:[...today.values()].filter(g=>g.id===u.id).length,solved:[...today.values()].filter(g=>g.id===u.id&&g.ok).length,marked:days[u.id]===true})),manual:days.reflection===true};
+}
+function mqDayCompleteAction(a,evidence){
+ if(!a)return false;
+ const k=(src,id,key)=>evidence.today.has([src,id,key].join('|'));
+ if(a.type==='world'&&a.key)return k('warm',a.id,mq98WarmCanonical(a.key));
+ if(a.type==='plus'&&a.key){const q=plusFind(a.key);return q&&k('plus',q.id,mq73Canonical(a.key));}
+ if(a.type==='deep'&&a.key)return k('deep',a.id,a.key);
+ if(a.type==='ws'&&Number.isInteger(a.index))return k('ws',a.id,'ws:'+a.id+':'+a.mode+':'+a.index);
+ if(a.type==='academy'&&Number.isInteger(a.index))return state.study?.progress?.[studyKey(a.id,a.index)]?.last===day;
+ if(a.type==='exam-review')return !!state.authorExamReviewed?.[a.attempt]?.[a.n];
+ return false;
+}
+let mqWorldSession=null;
+function mqWorldToday(id){return new Map(Object.values(warmEvents()).filter(e=>e?.subject===id&&e.day===day).map(e=>[mq98WarmCanonical(e.question),true]));}
+function mqWorldSolved(id,key){return Object.values(warmEvents()).some(e=>e?.subject===id&&e.day===day&&e.result==='ok'&&mq98WarmCanonical(e.question)===key);}
+function mqWorldDraw(){
+ const ss=mqWorldSession;if(!ss||ss.day!==day)return;
+ const el=$('journeyTopicPractice'),attempted=mqWorldToday(ss.id),done=ss.keys.filter(k=>attempted.has(k)),solved=ss.keys.filter(k=>mqWorldSolved(ss.id,k)),key=ss.keys.find(k=>!ss.visited.has(k)&&(!attempted.has(k)||ss.force));
+ if(!key){
+  el.hidden=false;el.replaceChildren(node('h3',ss.exact?'Разбор задания завершён':done.length===ss.keys.length?'Тема пройдена на сегодня':'Подборка завершена'),node('p','Проработано сегодня: '+done.length+'/'+ss.keys.length+' · решено: '+solved.length+' · без попытки: '+(ss.keys.length-done.length),'small'),node('p','Ошибки остаются в очереди закрепления; решать всё заново сегодня не нужно.','small'));
+  el.append(studyButton('К плану на сегодня',()=>mq75Route('home')),studyButton('К темам мира',()=>closeTopic()));
+  if(!ss.exact)el.append(studyButton('Повторить тему ещё раз',()=>{ss.visited=new Set();ss.force=true;mqWorldDraw();}));
+  renderJourney();return;
+ }
+ const x=warmBank(ss.id).find(q=>q.key===key);if(!x)return;
+ renderChallenge(el,ss.id,x,()=>{ss.visited.add(key);mqWorldDraw();});
+ const head=node('p','Сегодня: '+done.length+'/'+ss.keys.length+' проработано · '+solved.length+' решено · упражнение '+(ss.keys.indexOf(key)+1)+'/'+ss.keys.length,'small');el.prepend(head);
+ const next=el.querySelector('.row button:last-child');if(next)next.textContent=ss.exact?'Завершить разбор':ss.keys.every(k=>k===key||ss.visited.has(k)||(!ss.force&&attempted.has(k)))?'Завершить тему':'Следующее упражнение';
+ el.append(studyButton('Закончить на сегодня',()=>{ss.keys.forEach(k=>ss.visited.add(k));mqWorldDraw();}));
+}
+openTopic=function(id,t,previous=null,preferred=null){
+ const qs=journeyTopics(id).find(([name])=>name===t)?.[1]||[],pool=mq98WarmPool(id).filter(x=>qs.some(q=>mq98WarmCanonical(q.key)===x.key));
+ if(!pool.length&&!preferred)return;
+ const exact=preferred&&warmBank(id).find(q=>q.key===preferred),keys=exact?[mq98WarmCanonical(exact.key)]:pool.map(q=>q.key);
+ journeyRegion=id;journeyTopic=t;
+ mqWorldSession={id,t,day,keys,visited:new Set(),force:!!exact,exact:!!exact};
+ renderJourney();mqWorldDraw();$('journeyTopicPractice').scrollIntoView({block:'nearest'});
+};
+const mqDayOldPlan=intelPlan;
+intelPlan=function(rows,queue,mode=modeToday()){
+ if(mode==='rest'||mq93Active().length)return mqDayOldPlan(rows,queue,mode);
+ const evidence=mqDayEvidence(),remaining=queue.filter(x=>!mqDayCompleteAction(x.action,evidence));
+ return mqDayOldPlan(rows,remaining,mode).filter(x=>!mqDayCompleteAction(x.action,evidence));
+};
+function mqDayRender(){
+ const root=$('mqDayProgress');if(!root)return;
+ const e=mqDayEvidence(),mode=modeToday(),done=state.dayFinished?.[day]===true,warm=subjects.reduce((n,u)=>n+dailyWarm(u.id).slice(0,3).filter(x=>state.warm?.[day]?.[x.key]||mqWorldSolved(u.id,mq98WarmCanonical(x.key))).length,0);
+ root.replaceChildren(node('h4',done?'Учебный день завершён':mode==='rest'?'Сегодня день отдыха':'Что сделано сегодня'));
+ root.append(node('p','Разминка: '+warm+'/9 · проработано разных заданий: '+e.today.size+' · решено: '+e.solved,'small'));
+ for(const s of e.subjects)root.append(node('p',s.name+': '+s.attempted+' проработано, '+s.solved+' решено'+(s.marked?' · квест отмечен':''),'small'));
+ root.append(node('p','Работа над прежними ошибками: '+e.reviewed+' заданий · самостоятельно закреплено: '+e.clean+' · '+(e.manual?'разбор отмечен вручную':'ручной разбор не отмечен'),'small'));
+ const link=node('a','Отметить выполненные квесты и разбор ошибок →');link.href='#quests';root.append(link);
+ const button=studyButton(done?'Вернуться к плану':mode==='rest'?'Отметить день отдыха завершённым':'Завершить учебный день',()=>{
+  if(!done&&mode!=='rest'&&!confirm('Завершить учебный день? Невыполненные повторения останутся в очереди.'))return;
+  state.dayFinished??={};state.dayFinished[day]=!done;save();mqDayRender();intelHome();
+ });root.append(button);
+ if(done){$('homeContinue').textContent='День завершён · к отдыху';$('homeContinue').onclick=()=>mq75Route('grace');}
+}
+const mqDayOldHome=intelHome;
+intelHome=function(){mqDayOldHome();mqDayRender();};
+const mqDayOldRenderHome=renderHome;
+renderHome=function(){mqDayOldRenderHome();mqDayRender();};
+const mqDayOldIntelChanged=intelChanged;
+intelChanged=function(){mqDayOldIntelChanged();if(!$('character')?.hidden)mqDayRender();};
+mqDayRender();
