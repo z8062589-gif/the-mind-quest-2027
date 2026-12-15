@@ -48,7 +48,7 @@ function mq95Choose(deck,events,today,current,number=null,weakNumbers=[]){
  const rank=q=>{
   const r=mq95Review(byKey.get(q.key)||[],today);
   if(!levels.has(q.n))levels.set(q.n,mq95Level(deck,events,q.n,today,weakNumbers.includes(q.n)));
-  const l=levels.get(q.n),priority=r.dueNow?0:r.bad&&r.last===today?1:r.due===null?2:3;
+  const l=levels.get(q.n),priority=r.dueNow?0:r.bad&&r.last===today?1:r.due===null&&!(q.level===3&&l.level===2)?2:q.level===3&&l.level===2?4:3;
   return {q,r,l,priority,levelPenalty:q.level===l.level?0:1,weakPenalty:weakNumbers.includes(q.n)?0:1};
  };
  const ranked=all.map(rank).sort((a,b)=>a.priority-b.priority||a.weakPenalty-b.weakPenalty||a.levelPenalty-b.levelPenalty||String(a.r.due||'').localeCompare(String(b.r.due||''))||a.q.n-b.q.n||a.q.key.localeCompare(b.q.key));
