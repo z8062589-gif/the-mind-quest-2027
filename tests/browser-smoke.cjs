@@ -248,6 +248,20 @@ async function main(){
   const correctedAnchors=['kidney:1','nephron:1','nephron:3','lung:1','lung:4','ear:6','joint:1','joint:2','neuron:0','liver:3','liver:4','spinal:1','spinal:3','spinal:4','tooth:0','tooth:3','pancreas:3','alveolus:2','vessel:3','vessel:4','lymphnode:0','testis:1'];
   assert.deepEqual(atlasGeometry.markerOutsideFill.filter(x=>correctedAnchors.includes(x)),[]);
   console.log('22 corrected anatomical anchors PASS');
+  const revisedAnchors=await page.evaluate(()=>mq21AtlasAnchors.map(([id,index])=>id+':'+index));
+  assert.equal(revisedAnchors.length,31);
+  const remainingRevised=atlasGeometry.markerOutsideFill.filter(x=>revisedAnchors.includes(x));
+  console.log('Second atlas revision:',JSON.stringify({reviewed:revisedAnchors.length,inside:revisedAnchors.length-remainingRevised.length,remaining:remainingRevised}));
+  // Do not turn a geometry check into a claim of subject accuracy.
+  const targeted=await page.evaluate(()=>{
+   const lessons=mq21Lessons.map(l=>({code:l.id+':'+l.code,count:l.tasks.length,registered:mq74Lessons.includes(l)&&l.tasks.every(q=>plusByKey.get(q.key)===q&&plusDeck[q.id].includes(q))}));
+   const math=mq21Lessons[0].tasks,checks=math.map(q=>plusAnswerOk(q,q.ans));
+   return {lessons,checks};
+  });
+  assert.deepEqual(targeted.lessons.map(l=>[l.code,l.count,l.registered]),[['math:4.3',8,true],['bio:1.2',3,true],['bio:7.3',3,true],['bio:7.5',3,true]]);
+  assert.ok(targeted.checks.every(Boolean));
+  console.log('Four targeted codifier modules and 17 registered exercises PASS');
+
 
   console.log('Atlas marker geometry candidates (manual review needed):',JSON.stringify(atlasGeometry));
   const aliasAudit=await page.evaluate(()=>{
