@@ -34,9 +34,9 @@ function mq93Mark(id,n,value){
  state.authorExamMarks=mq93Obj(state.authorExamMarks);state.authorExamMarks[id]=mq93Obj(state.authorExamMarks[id]);state.authorExamMarks[id][n]=value;
  save();mq93Mounted='';mq93Render();
 }
-function mq93Reviewed(id,n){
+function mq93Reviewed(id,n,value=true){
  const s=mq93Get(id);if(!s?.finished||n<1||n>mq93Count(s))return;
- state.authorExamReviewed=mq93Obj(state.authorExamReviewed);state.authorExamReviewed[id]=mq93Obj(state.authorExamReviewed[id]);state.authorExamReviewed[id][n]=true;
+ state.authorExamReviewed=mq93Obj(state.authorExamReviewed);state.authorExamReviewed[id]=mq93Obj(state.authorExamReviewed[id]);state.authorExamReviewed[id][n]=!!value;
  save();mq93Mounted='';mq93Render();
 }
 function mq93Text(s,n){
@@ -69,7 +69,7 @@ function mq93DiagnosticRender(){
  if(!entries.some(([,s])=>s.finished)){root.append(node('p','После первой завершённой попытки появятся рекомендации по номерам.','small'));return;}
  if(!rows.length){root.append(node('p','В последних попытках нет неразобранных ошибок, пропусков или ответов без самооценки. Это не гарантия освоения всех тем.','small'));return;}
  for(const r of rows.slice(0,12)){
-  const title=finalConfig[r.subject].name+' · № '+r.n,desc=({wrong:'Неверный ответ',blank:'Пропущено', 'self-weak':'Нужно повторить',pending:'Ожидает самопроверки'})[r.result]+' · вариант '+mq93Get(r.attempt).variant;
+  const title=finalConfig[r.subject].name+' · № '+r.n,desc=({wrong:'Неверный ответ',blank:'Пропущено', 'self-weak':'Нужно повторить',pending:'Ожидает самопроверки'})[r.result]+' · вариант '+mq93Get(r.attempt).variant+(r.repeats>1?' · ошибки/слабая самооценка в '+r.repeats+' из '+r.sample+' последних попыток':'');
   root.append(intelRouteRow(title,desc,{type:'exam-review',id:r.subject,n:r.n,attempt:r.attempt}));
  }
 }
@@ -107,7 +107,7 @@ function mq93Render(){
    root.append(node('p',label),...(short?[node('p','Ответ: '+q[1].replaceAll(';',' / ')),node('p',q[2])]:q[2].map(t=>node('p',t))));
    if(!short&&r.answer.trim()){const marks=node('div',undefined,'row');marks.append(studyButton('Самопроверка: решено',()=>mq93Mark(mq93Selected,n,'self-ok')),studyButton('Нужно повторить',()=>mq93Mark(mq93Selected,n,'self-weak')));root.append(marks);}
    if(r.result!=='ok'&&!state.authorExamReviewed?.[mq93Selected]?.[n])root.append(studyButton('Разобрано · убрать из очереди',()=>mq93Reviewed(mq93Selected,n)));
-   else if(state.authorExamReviewed?.[mq93Selected]?.[n])root.append(node('p','Разбор отмечен. Это не меняет экзаменационный результат.','small'));
+   else if(state.authorExamReviewed?.[mq93Selected]?.[n])root.append(node('p','Разбор отмечен. Это не меняет экзаменационный результат.','small'),studyButton('Вернуть в очередь',()=>mq93Reviewed(mq93Selected,n,false)));
    const total=mq93Results(s,state.authorExamMarks?.[mq93Selected]);root.append(node('p','Итог: '+total.filter(x=>x.result==='ok').length+'/'+s.snapshot.short.length+' полностью верных кратких; '+total.filter(x=>x.result==='pending').length+' развёрнутых ожидают самооценки. Не первичные и не тестовые баллы ЕГЭ.','small'));
   }
  }else if(mq93Field&&document.activeElement!==mq93Field)mq93Field.value=String(s.answers?.[mq93Number]||'');
@@ -138,9 +138,9 @@ intelQueue=function(events){
  const q=mq93OldQueue(events);
  for(const r of mq93Diagnostics(mq93Entries(),state.authorExamMarks,state.authorExamReviewed)){
   const topic=curriculum[r.subject]?.[r.n-1]?.[0]||'Практика по номеру';
-  q.push({id:r.subject,topic:'№ '+r.n+' · '+topic,source:'Экзаменационная попытка · '+({wrong:'ошибка',blank:'пропуск','self-weak':'повторить',pending:'самопроверка'})[r.result],priority:r.priority+1,at:new Date(r.finished).toISOString(),action:{type:'exam-review',id:r.subject,n:r.n,attempt:r.attempt}});
+  q.push({id:r.subject,topic:'№ '+r.n+' · '+topic,source:'Экзаменационная попытка · '+({wrong:'ошибка',blank:'пропуск','self-weak':'повторить',pending:'самопроверка'})[r.result],priority:r.priority+1,repeats:r.repeats,at:new Date(r.finished).toISOString(),action:{type:'exam-review',id:r.subject,n:r.n,attempt:r.attempt}});
  }
- return q.sort((a,b)=>(a.priority??3)-(b.priority??3)||String(a.at||'').localeCompare(String(b.at||'')));
+ return q.sort((a,b)=>(a.priority??3)-(b.priority??3)||(b.repeats||0)-(a.repeats||0)||String(a.at||'').localeCompare(String(b.at||'')));
 };
 const mq93OldPlan=intelPlan;
 intelPlan=function(rows,queue,mode=modeToday()){
