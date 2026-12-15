@@ -1,3 +1,9 @@
+# 7.7.2 · Audit-first expansion
+
+- 61 atlas models, 120 additional short records, 60 developed-answer records; 12 new diagrams, 20 short and 6 developed tasks.
+- Four wording/explanation clarifications with original answer keys retained; coverage reports distinct normalized wording separately.
+- 795 bank checks plus 806 simulated navigation/model checks passed; old IDs, data and storage code retained. Full expert audit and live device/cloud checks remain pending. See CONTENT-AUDIT-7.7.2.md.
+
 # 7.7.1 · Thematic laboratory navigation
 
 - Biology: atlas shortcuts only within the atlas tab; source links grouped by active atlas; mitosis/meiosis under Cell, linkage/crossing-over under Genetics. Returning to the atlas retains the last selected view during the page session.
