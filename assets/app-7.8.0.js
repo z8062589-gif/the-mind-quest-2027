@@ -351,6 +351,7 @@ function mergeData(base,local,remote,path=[],conflicts=[]){
  if(sameData(local,remote))return cloneData(local);
  if(sameData(local,base))return cloneData(remote);
  if(sameData(remote,base))return cloneData(local);
+ if(path.length===3&&path[0]==='dailyRoutePlans'&&plain(local)&&plain(remote)){const a=String(local.at||''),b=String(remote.at||'');return cloneData(a<b?local:a>b?remote:JSON.stringify(local.items)<=JSON.stringify(remote.items)?local:remote);}
  if(((path.length===3&&path[0]==='warmPlans')||(path.length===2&&path[0]==='journeyPlans'))&&plain(local)&&plain(remote)){const a=String(local.at||''),b=String(remote.at||'');return cloneData(a<b?local:a>b?remote:JSON.stringify(local.keys)<=JSON.stringify(remote.keys)?local:remote);}
  if(path.length===2&&path[0]==='authorExamAttempts'&&plain(local)&&plain(remote)&&(local.finished||remote.finished)){const a=local.finished||Infinity,b=remote.finished||Infinity;if(a===b){return cloneData(JSON.stringify(local)<=JSON.stringify(remote)?local:remote);}return cloneData(a<b?local:remote);}
  if(path.length===2&&path[0]==='finalTrials'&&plain(local)&&plain(remote)&&(local.finished||remote.finished)){const a=local.finished||Infinity,b=remote.finished||Infinity;return cloneData(a<=b?local:remote);}
