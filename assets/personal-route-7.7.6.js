@@ -3,7 +3,7 @@
 const mq76BaseQueue=intelQueue,mq76BaseEvents=intelEvents,mq76BaseOpen=intelOpen,mq76BaseHomeRender=renderHome;
 function mq76Newest(events,keyFn){
  const out=new Map();
- for(const e of events){if(!e||!e.key||typeof e.day!=='string'||e.day>day)continue;const k=keyFn(e.key),old=out.get(k);if(!old||String(e.at||e.day)>=String(old.at||old.day))out.set(k,e);}
+ for(const e of events){if(!e||!e.key||typeof e.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(e.day)||e.day>day)continue;const k=keyFn(e.key),old=out.get(k);if(!old||String(e.at||e.day)>=String(old.at||old.day))out.set(k,e);}
  return out;
 }
 function mq76Task(a){
@@ -89,12 +89,23 @@ intelOpen=function(a){
 };
 intelRouteRow=function(title,desc,action){
  const el=node('div',undefined,'intel-route'),body=node('div');body.append(node('h4',title),node('p',desc,'small'));el.append(body);
- if(action){const controls=node('div',undefined,'row');const theory=mq76Theory(action);if(theory)controls.append(studyButton(theory.label,theory.open));controls.append(studyButton(action.type==='deep'?'Открыть решение / черновик':'Открыть',()=>intelOpen(action)));el.append(controls);}
+ if(action){const controls=node('div',undefined,'row');const theory=mq76Theory(action);if(theory)controls.append(studyButton(theory.label,theory.open));controls.append(studyButton(action.type==='deep'?'Открыть задачу / черновик':'Открыть',()=>intelOpen(action)));el.append(controls);}
  return el;
 };
 let mq76HomePlan=[];
 function mq76ApplyContinue(){
- const first=mq76HomePlan[0];if(!first||first.action.type==='warm'||modeToday()==='rest')return;
+ const first=mq76HomePlan[0];if(!first)return;
+ if(modeToday()==='rest'){
+  $('homeContinue').textContent='К месту благодати';$('homeContinue').onclick=()=>{location.hash='grace';};return;
+ }
+ if(first.action.type==='warm'){
+  $('homeContinue').textContent='Продолжить разминку';
+  $('homeContinue').onclick=()=>{
+   const done=state.warm?.[day]||{},u=subjects.find(s=>dailyWarm(s.id).slice(0,3).some(x=>!done[x.key]));
+   if(!u){intelHome();return;}
+   active=u.id;qi=dailyWarm(active).slice(0,3).findIndex(x=>!done[x.key]);renderQuiz();location.hash='boss';
+  };return;
+ }
  $('homeContinue').textContent=first.action.type==='deep'?'Продолжить решение':'Открыть следующую тему';
  $('homeContinue').onclick=()=>intelOpen(first.action);
 }
