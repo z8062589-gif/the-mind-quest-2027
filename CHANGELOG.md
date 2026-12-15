@@ -1,3 +1,9 @@
+# 7.6.2 · Atlas navigation
+
+- Four direct links to cardiovascular system, human organs, botany and zoology; existing 32 models and all progress keys are unchanged.
+- Cache version updated; no changes to learning data or cloud schema.
+- Static source checks performed; live browser and real-device offline tests remain outstanding.
+
 # THE MIND QUEST — история обновлений
 
 ## 7.6.1 · Study reference & quality
