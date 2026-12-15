@@ -30,7 +30,7 @@ for(const id of ['bio','math','rus']){
 }
 check('reviewed bank preserves expected keys and correct option indexes',()=>{assert.equal(bank.academyExtra.rus[8].q[2],2);assert.equal(bank.academyExtra.rus[8].q[1][2],'экономный');assert.ok(bank.academyExtra.bio[26].q[2].split(';').includes('триплоидный'));assert.ok(bank.academyExtra.bio[84].q[2].split(';').includes('митральный клапан'));assert.ok(bank.curriculum.bio[0][2].split(';').includes('генетики'));});
 console.log('Bank counts:',JSON.stringify(counts),'exact duplicate candidates:',JSON.stringify(duplicates));
-const app=read(scripts.find(p=>/^assets\/app-/.test(p))),start=app.indexOf('const cloneData='),end=app.indexOf('function cloudNotice(',start);
+const app=read(scripts.find(p=>/^assets\/app-/.test(p))),start=app.indexOf('const cloneData='),end=app.indexOf('// Client guards complement',start);
 assert.ok(start>=0&&end>start);
 const merge=vm.runInNewContext(app.slice(start,end)+'\n;mergeData');
 const json=x=>JSON.stringify(x);

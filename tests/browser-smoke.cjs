@@ -680,6 +680,31 @@ async function main(){
    });
    assert.deepEqual(logout,{revoked:true,cleared:true,owner:true,retained:true});
    console.log('Cloud malformed/missing row guards, account binding, retained conflict history/quota failure and local+mock server logout PASS');
+   // A previous request may finish after another tab signs out. Its result must
+   // neither overwrite the local state nor resurrect the old session.
+   const stale=await A.evaluate(async()=>{
+    const original=cloudRequest,before=JSON.stringify(state);let writes=0,entered=false;
+    try{
+     cloudRequest=async(route,{method='GET'}={})=>{
+      if(method!=='GET'){writes++;throw Error('unexpected write');}
+      entered=true;
+      const response=[{payload:{...cloneData(state),journal:{'2026-12-16':'synthetic stale response'}},revision:77}];
+      // The response was already received by the network layer when sign-out arrived.
+      mq30DropSession('Synthetic sign-out',false);
+      return response;
+     };
+     await cloudSync(true);
+     return {entered,writes,unchanged:JSON.stringify(state)===before,cleared:cloudSession===null,ready:cloudReady};
+    }finally{cloudRequest=original;}
+   });
+   assert.deepEqual(stale,{entered:true,writes:0,unchanged:true,cleared:true,ready:false});
+   const ack=await A.evaluate(()=>{
+    let rejects=0;for(const value of [null,[{revision:8}],[{revision:9},{revision:9}]])try{mq30Ack(value,9);}catch{rejects++;}
+    return {rejects,valid:mq30Ack([{revision:9}],9),race:mq30Ack([],9)};
+   });
+   assert.deepEqual(ack,{rejects:3,valid:true,race:false});
+   console.log('Stale cloud response after local sign-out and exact revision acknowledgements PASS');
+
 
   }finally{await ca.close();await cb.close();}
   console.log('Browser smoke tests PASS');
