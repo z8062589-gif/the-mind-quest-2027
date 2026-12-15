@@ -71,6 +71,15 @@ async function main(){
   assert.equal(await page.evaluate(()=>state.relics.earned.ember),true);
   await page.evaluate(raw=>{state=JSON.parse(raw);warmIndexSource=null;save(false);refreshAfterCloud();},snapshot);
   console.log('Relic claims, cosmetic title, finite botany topic and saved day completion PASS');
+  await page.evaluate(()=>mq75Route('journey'));
+  assert.match(await page.locator('#mqRelicWorldSummary').textContent(),/из 22 новых артефактов/);
+  await page.locator('#mqRelicWorldOpen').click();
+  assert.equal(await page.evaluate(()=>location.hash),'#home');
+  assert.ok(await page.locator('#mqRelicCollection').isVisible());
+  assert.equal(await page.locator('#mqRelicLevels .mq-relic-card').count(),12);
+  await page.locator('#homeCharacterDetails > summary').click();
+  console.log('World artifacts shortcut to new collection PASS');
+
 
 
   const baseline=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domReadyMs:Math.round(n.domContentLoadedEventEnd),responseEndMs:Math.round(n.responseEnd),resources:performance.getEntriesByType('resource').length};});
