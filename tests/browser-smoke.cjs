@@ -79,6 +79,35 @@ async function main(){
   const grading=await page.evaluate(()=>({unordered:plusAnswerOk(plusByKey.get('mq92-reading-B-23'),'531'),ordered:!mq80Compare('rus-B',26,'01'),distinct:mq80AnswerValue('rus-B',1)!==mq80AnswerValue('rus-C',1)}));
   assert.deepEqual(grading,{unordered:true,ordered:true,distinct:true});
   console.log('Four new papers, independent reading texts, saved drafts and checking PASS');
+  // Author exam: no solutions during a session, independent drafts and retained archive.
+  await page.evaluate(()=>{mq75Route('final');$('mq93Paper').value='rus-B';});
+  page.once('dialog',d=>d.accept());await page.locator('#mq93StartBtn').click();
+  const examId=await page.evaluate(()=>mq93Selected);
+  assert.ok(examId);assert.equal(await page.locator('#mq93Question input').inputValue(),'');
+  assert.equal(await page.evaluate(()=>mq93Get(mq93Selected).end-mq93Get(mq93Selected).start),210*60000);
+  assert.ok(await page.locator('#mq93Archive').isHidden());
+  assert.equal(await page.locator('#mq93Question').getByText('Ответ:',{exact:false}).count(),0);
+  await page.locator('#mq93Question input').fill('но');await page.locator('#mq93Next').click();
+  await page.locator('#mq93Question input').fill('1');await page.locator('#mq93Flag').click();
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mq93Render==='function');
+  assert.equal(await page.evaluate(()=>mq93Selected),examId);assert.equal(await page.locator('#mq93Question input').inputValue(),'но');
+  assert.equal(await page.evaluate(()=>mq80AnswerValue('rus-B',1)),'но');
+  page.once('dialog',d=>d.accept());await page.locator('#mq93Finish').click();
+  assert.equal(await page.locator('#mq93Question input').getAttribute('readonly'),'');
+  assert.ok(await page.locator('#mq93Question').getByText('Верно',{exact:true}).isVisible());
+  assert.ok(await page.evaluate(id=>intelQueue(intelEvents()).some(x=>x.action?.type==='exam-review'&&x.action.attempt===id&&x.action.n===2),examId));
+  await page.evaluate(id=>mq93Select(id,2),examId);
+  await page.locator('#mq93Question').getByRole('button',{name:'Разобрано · убрать из очереди'}).click();
+  assert.ok(await page.evaluate(id=>!intelQueue(intelEvents()).some(x=>x.action?.type==='exam-review'&&x.action.attempt===id&&x.action.n===2),examId));
+  assert.equal(await page.evaluate(id=>mq93Get(id).answers[2],examId),'1');
+  page.once('dialog',d=>d.accept());await page.locator('#mq93StartBtn').click();
+  const nextId=await page.evaluate(()=>mq93Selected);assert.notEqual(nextId,examId);
+  assert.equal(await page.locator('#mq93Question input').inputValue(),'');
+  await page.evaluate(()=>{const s=mq93Get(mq93Selected);s.start=Date.now()-120000;s.end=Date.now()-1000;save(false);mq93Tick();});
+  assert.equal(await page.evaluate(id=>mq93Get(id).reason,nextId),'timeout');
+  assert.ok(await page.locator('#mq93ArchiveRows').getByRole('button',{name:'Разбор',exact:true}).count()>=2);
+  console.log('Timed exam, independent attempts, restore, expiry and diagnostic queue PASS');
+
 
   await page.evaluate(()=>{location.hash='intelligence';});
   await page.waitForFunction(()=>!document.querySelector('#intelligence').hidden);
