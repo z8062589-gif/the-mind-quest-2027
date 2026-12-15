@@ -177,7 +177,10 @@ async function main(){
   await page.locator('#rlDraft-position').fill('Новый черновик');
   assert.match(await page.locator('#mq97EssayRubric input').inputValue(),/2/);
   // A true 3D section, not just a preselected polygon.
-  await page.evaluate(()=>{location.hash='workshop-math';showRoute(false);$('mq97SectionLab').open=true;});
+  await page.evaluate(()=>{location.hash='workshop-math';showRoute(false);});
+  await page.locator('[data-math-extra="geometry"]').click();
+  await page.locator('#mq97SectionLab summary').click();
+  await page.waitForFunction(()=>!!document.querySelector('#mq97SectionDrawing svg'));
   await page.locator('#mq97SectionKind').selectOption('hexagon');
   await page.locator('#mq97SectionDemo').click();
   assert.match(await page.locator('#mq97SectionResult').textContent(),/Вершин: 6/);
