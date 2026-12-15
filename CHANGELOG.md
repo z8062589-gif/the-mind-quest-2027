@@ -1,3 +1,10 @@
+# 7.7.0 · Study depth
+
+- 49 atlas models, new cell/microorganism group, external source illustration links.
+- 54 developed-answer tasks, 100 additional short-answer tasks, long-text questions, expanded Russian rules and checklist.
+- Four interactive calculations/models, two 19-position author math practice papers and actual exercise counts by number.
+- 592 simulated-DOM checks passed. Legacy data and storage code retained; full codifier audit and real-device tests remain outstanding. See CONTENT-AUDIT-7.7.0.md.
+
 # 7.6.4 · Separate atlas model lists
 
 - Subject selector filters the model dropdown to 24 human, 4 botanical, or 4 zoological models. Quick buttons select the appropriate group; returning to a group restores its last model within the current page session.
