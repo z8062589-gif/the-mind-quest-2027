@@ -34,6 +34,39 @@ async function main(){
   await page.locator('#homeCharacterDetails summary').click();assert.ok(await page.locator('#achievements').isVisible());
   await page.locator('#homeCharacterDetails summary').click();
   console.log('Visible home level, XP and expandable achievements PASS');
+  // Reward collection and finite world-topic route.
+  const snapshot=await page.evaluate(()=>JSON.stringify(state));
+  await page.evaluate(()=>{state.days={[day]:{bio:true,math:true}};state.answered=Object.fromEntries(warmBank('bio').slice(0,20).map(q=>[q.key,true]));renderStats();});
+  await page.locator('#homeCharacterDetails summary').first().click();
+  assert.equal(await page.locator('#mqRelicLevels .mq-relic-card').count(),12);
+  assert.equal(await page.locator('#mqRelicQuests .mq-level-quest').count(),10);
+  const oldXp=await page.evaluate(()=>total());
+  await page.locator('#mqRelicLevels .mq-relic-card').first().getByRole('button',{name:'Забрать артефакт'}).click();
+  assert.equal(await page.evaluate(()=>state.relics.earned.ember),true);
+  await page.locator('#mqRelicLevels .mq-relic-card').first().getByRole('button',{name:'Носить титул'}).click();
+  assert.match(await page.locator('#mqRelicTitle').textContent(),/Носитель искры/);
+  assert.equal(await page.evaluate(()=>total()),oldXp);
+  await page.evaluate(()=>{mq75Route('journey');openTopic('bio','Ботаника и зоология');});
+  const result=await page.evaluate(()=>{
+   const ss=mqWorldSession,seen=[];if(!ss||!ss.keys.length)throw Error('Missing botany topic');
+   for(let i=0;i<ss.keys.length;i++){
+    const el=$('journeyTopicPractice');if(el.querySelector('h3')?.textContent.includes('завершена')||el.querySelector('h3')?.textContent.includes('пройдена'))break;
+    const k=ss.keys.find(k=>!ss.visited.has(k)&&(!mqWorldToday(ss.id).has(k)||ss.force));if(!k)break;seen.push(k);
+    const q=warmBank(ss.id).find(x=>x.key===k);journeyAttempt(ss.id,q,'ok');ss.visited.add(k);mqWorldDraw();
+   }
+   return {unique:new Set(seen).size===seen.length,count:seen.length,total:ss.keys.length,finished:$('journeyTopicPractice').textContent.includes('Тема пройдена на сегодня')};
+  });
+  assert.ok(result.unique&&result.count===result.total&&result.finished);
+  await page.evaluate(()=>{mq75Route('home');mqDayRender();});
+  assert.match(await page.locator('#mqDayProgress').textContent(),/Биология: [1-9]\d* проработано/);
+  page.once('dialog',d=>d.accept());await page.locator('#mqDayProgress').getByRole('button',{name:'Завершить учебный день'}).click();
+  assert.equal(await page.evaluate(()=>state.dayFinished[day]),true);
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mqDayRender==='function');
+  assert.match(await page.locator('#mqDayProgress').textContent(),/Учебный день завершён/);
+  assert.equal(await page.evaluate(()=>state.relics.earned.ember),true);
+  await page.evaluate(raw=>{state=JSON.parse(raw);warmIndexSource=null;save(false);refreshAfterCloud();},snapshot);
+  console.log('Relic claims, cosmetic title, finite botany topic and saved day completion PASS');
+
 
   const baseline=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domReadyMs:Math.round(n.domContentLoadedEventEnd),responseEndMs:Math.round(n.responseEnd),resources:performance.getEntriesByType('resource').length};});
   const cachedAssets=JSON.parse(fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const ASSETS=(\[[^\n]+\])\.map/)[1]);
