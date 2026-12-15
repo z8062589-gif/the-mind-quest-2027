@@ -161,7 +161,7 @@ function renderHome(){
  $('homeDate').textContent=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long'}).format(new Date());
  $('homeModeLabel').textContent=p.label;$('homePlanTime').textContent=p.time;
  document.querySelectorAll('#dailyDashboard [data-mode]').forEach(b=>{b.classList.toggle('selected',b.dataset.mode===m);b.setAttribute('aria-pressed',String(b.dataset.mode===m))});
- const f=state.timer?.completed?.[day]||{count:0,minutes:0};$('homeFocus').textContent=(f.minutes||0)+' мин';$('homeFocusSessions').textContent='Завершённых сессий: '+(f.count||0);
+ const f=state.timer?.completed?.[day]||{count:0,minutes:0};$('homeFocus').textContent=(f.minutes||0)+' мин';$('homeFocusSessions').textContent='Сессий сегодня: '+(f.count||0);
  const rows=m==='rest'?[['Отдых без обязательств','Можно продолжить завтра','#grace']]:[
   [p.steps[0],main+' / 9 основных','#boss'],
   [p.steps[1],review+' в разминке · '+academyDue+' в Академии (включая просроченные)','#academy'],
