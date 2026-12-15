@@ -125,7 +125,7 @@ function mq80Render(paper){
  }
  root.append(node('h4','Часть 1 · краткие ответы'));
  for(const [i,[q,a,ex,unordered,diagram]] of p.short.entries()){
-  if(p.id==='rus'&&(i===0||i===22))root.append(mq79Text(i===0?'Текст 1 · задания 1–3':'Текст 2 · задания 23–27',mq79RusTexts[i===0?0:1]));
+  if(p.id==='rus'&&(i===0||i===22))root.append(mq79Text(i===0?'Текст 1 · задания 1–3':'Текст 2 · задания 23–27',(p.texts||mq79RusTexts)[i===0?0:1]));
   field(i+1,false,'',q,[a.replaceAll(';',' / ')+' · '+ex],diagram);
  }
  root.append(studyButton('Проверить краткие ответы',()=>mq80Check(paper)),node('h4','Часть 2 · развёрнутые ответы'));
@@ -138,6 +138,7 @@ function mq80Go(paper,n){
  if(finalCurrent()){alert('Сначала заверши активный вариант в экзаменационном режиме. Авторская практика и черновики сохранены.');return;}
  finalSubject=p.id;renderFinal();
  if(p.id==='math')$('mqTrialVariant').value=p.variant;
+ else if($('mq92Variant-'+p.id))$('mq92Variant-'+p.id).value=p.variant;
  $(p.panel).open=true;mq80Render(paper);
  const el=$('mq80-'+paper+'-'+(mq80ValidNumber(paper,n)?n:mq80Next(paper)));el?.scrollIntoView({block:'start'});
 }
