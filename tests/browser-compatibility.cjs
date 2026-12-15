@@ -42,7 +42,7 @@ async function main(){
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement===mq29CurrentHeading()),true);
   const studyNav=page.locator('[data-shell-nav=study]');await studyNav.focus();await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(()=>document.activeElement===mq29CurrentHeading()&&location.hash==='#study'),true);
+  await page.waitForFunction(()=>document.activeElement===mq29CurrentHeading()&&location.hash==='#study',{},{timeout:4000});
   assert.ok(await page.locator('#mq29ContinueStudy').isVisible());
   // The study shortcut must not call a scroll-only handler while its target is hidden.
   const resume=await page.evaluate(()=>{

@@ -46,7 +46,7 @@ jobs:
         if: matrix.browser == 'chromium'
         uses: actions/upload-artifact@v4
         with:
-          name: mind-quest-ui-7.9.29.1
+          name: mind-quest-ui-7.9.29.2
           path: artifacts/ui/*.png
           if-no-files-found: error
           retention-days: 7
