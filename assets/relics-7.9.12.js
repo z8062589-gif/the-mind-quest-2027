@@ -9,43 +9,51 @@ function mqRelicEquip(id){
  if(id&&!mqRelicOwned(state,id))return;
  state.relics??={};state.relics.equipped=id;save();mqRelicRender();
 }
+let mqRelicTab='levels',mqRelicFilter='all',mqRelicSelected=null;
 function mqRelicCard(r,eligible,owned){
- const card=node('article',undefined,'mq-relic-card'),head=node('div',undefined,'mq-relic-heading'),icon=node('span',r.glyph,'mq-relic-glyph'),info=node('div');
- icon.setAttribute('aria-hidden','true');
- info.append(node('h4',r.name),node('p',owned?'В коллекции':eligible?'Доступен к получению':'Уровень '+r.level,'small'));
- head.append(icon,info);card.append(head);
- if(!eligible&&!owned){card.classList.add('mq-relic-locked');return card;}
- card.append(node('p',r.lore,'mq-relic-lore'));
- const bonus=node('details');bonus.append(node('summary','Секрет артефакта'),node('p',r.gift,'small'));card.append(bonus);
- if(owned){
-  const active=state.relics?.equipped===r.id;
-  card.append(node('p','Титул: '+r.title,'small'),studyButton(active?'Снять титул':'Носить титул',()=>mqRelicEquip(active?'':r.id)));
- }else card.append(studyButton('Забрать артефакт',()=>mqRelicTake(r.id)));
- return card;
+ const card=node('article',undefined,'mq-relic-card mq-relic-tile'),b=studyButton('',()=>{mqRelicSelected=r.id;mqRelicRenderDetail();$('mqRelicDetail').scrollIntoView({block:'nearest'});});
+ b.className='mq-relic-tile-button';b.setAttribute('aria-label',r.name+' · '+(owned?'Получен':eligible?'Доступен':'Уровень '+r.level));b.setAttribute('aria-pressed',String(mqRelicSelected===r.id));
+ const icon=node('span',r.glyph,'mq-relic-glyph');icon.setAttribute('aria-hidden','true');
+ b.append(icon,node('strong',r.name),node('span',owned?'Получен':eligible?'Забрать':'Ур. '+r.level,'mq-relic-status'));
+ card.classList.toggle('mq-relic-locked',!eligible&&!owned);card.classList.toggle('mq-relic-ready',eligible&&!owned);card.append(b);return card;
+}
+function mqRelicRenderDetail(){
+ const root=$('mqRelicDetail'),r=mqRelicCatalog().find(r=>r.id===mqRelicSelected);root.replaceChildren();root.hidden=!r;if(!r)return;
+ const q=mqLevelQuests.find(q=>mqRewardId(q)===r.id),level=mqRelicLevel(),m=mqRelicEvidence(),owned=mqRelicOwned(state,r.id),ready=mqRelicEligible(r.id,level,m);
+ const head=node('div',undefined,'mq-relic-heading'),icon=node('span',r.glyph,'mq-relic-glyph'),info=node('div');icon.setAttribute('aria-hidden','true');info.append(node('h4',r.name),node('p',owned?'В коллекции':ready?'Доступен':'Уровень '+r.level,'small'));head.append(icon,info,studyButton('Закрыть',()=>{mqRelicSelected=null;mqRelicRender();}));root.append(head);
+ if(q){root.append(node('p',q.name+' · '+q.desc,'small'),node('p',Math.min(q.goal,m[q.metric]||0)+' / '+q.goal+' '+q.unit,'small'));}
+ if(!owned&&!ready){if(q&&level>=q.level&&modeToday()!=='rest')root.append(studyButton('Перейти к практике',()=>{mq75Route(q.route);if(q.route==='boss'&&['bio','math','rus'].includes(q.metric))selectQuiz(q.metric);}));return;}
+ root.append(node('p',r.lore,'mq-relic-lore'),node('p','Секрет: '+r.gift,'small'));
+ if(owned){const active=state.relics?.equipped===r.id;root.append(node('p','Титул: '+r.title,'small'),studyButton(active?'Снять титул':'Носить титул',()=>mqRelicEquip(active?'':r.id)));}
+ else root.append(studyButton('Забрать артефакт',()=>mqRelicTake(r.id)));
 }
 function mqRelicRender(){
  const root=$('mqRelicCollection');if(!root)return;
  const level=mqRelicLevel(),catalog=mqRelicCatalog(),owned=catalog.filter(r=>mqRelicOwned(state,r.id)),next=mqRelics.find(r=>r.level>level&&!mqRelicOwned(state,r.id)),ready=mqRelics.filter(r=>r.level<=level&&!mqRelicOwned(state,r.id));
- const eq=owned.find(r=>r.id===state.relics?.equipped),label=$('mqRelicTitle');
- label.hidden=!eq;label.textContent=eq?eq.glyph+' '+eq.title:'';
+ const eq=owned.find(r=>r.id===state.relics?.equipped),label=$('mqRelicTitle');label.hidden=!eq;label.textContent=eq?eq.glyph+' '+eq.title:'';
  $('mqRelicSummary').textContent='Артефакты · '+owned.length+'/'+catalog.length+(ready.length?' · доступно '+ready.length:next?' · следующий на '+next.level+' уровне':'');
  const world=$('mqRelicWorldSummary');if(world)world.textContent=owned.length+' из '+catalog.length+' новых артефактов в коллекции · '+(ready.length?'доступно за уровень: '+ready.length:next?'следующий артефакт — уровень '+next.level:'все награды за уровень доступны');
  if(!$('homeCharacterDetails').open||!root.open)return;
- const m=mqRelicEvidence(),levels=$('mqRelicLevels'),quests=$('mqRelicQuests');levels.replaceChildren();quests.replaceChildren();
- for(const r of mqRelics)levels.append(mqRelicCard(r,level>=r.level,mqRelicOwned(state,r.id)));
+ const m=mqRelicEvidence(),levels=$('mqRelicLevels'),quests=$('mqRelicQuests');
+ const allReady=catalog.filter(r=>!mqRelicOwned(state,r.id)&&mqRelicEligible(r.id,level,m));
+ $('mqRelicCounts').textContent=owned.length+' / '+catalog.length+' получено · '+allReady.length+' можно забрать';
+ for(const b of root.querySelectorAll('[data-relic-tab]')){const active=b.dataset.relicTab===mqRelicTab;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}
+ $('mqRelicFilter').value=mqRelicFilter;levels.hidden=mqRelicTab!=='levels';quests.hidden=mqRelicTab!=='quests';
+ levels.replaceChildren();quests.replaceChildren();
+ const pass=r=>mqRelicFilter==='all'||(mqRelicFilter==='ready'&&!mqRelicOwned(state,r.id)&&mqRelicEligible(r.id,level,m))||(mqRelicFilter==='owned'&&mqRelicOwned(state,r.id));
+ for(const r of mqRelics.filter(pass))levels.append(mqRelicCard(r,level>=r.level,mqRelicOwned(state,r.id)));
  for(const q of mqLevelQuests){
-  const id=mqRewardId(q),r=catalog.find(x=>x.id===id),has=mqRelicOwned(state,id),unlocked=level>=q.level||has,value=Math.min(q.goal,m[q.metric]||0);
-  const c=node('article',undefined,'mq-level-quest');c.append(node('h4',q.name),node('p','Уровень '+q.level+' · награда: '+r.name,'small'));
-  if(!unlocked){c.append(node('p','Испытание ещё закрыто.','small'));quests.append(c);continue;}
-  c.append(node('p',q.desc,'small'));
-  const progress=node('p',has?'Испытание пройдено · награда сохранена':value+' / '+q.goal+' '+q.unit,'small'),bar=node('div',undefined,'bar'),fill=node('span');
-  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',q.name);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(q.goal));bar.setAttribute('aria-valuenow',String(has?q.goal:value));fill.style.width=(has?1:value/q.goal)*100+'%';bar.append(fill);c.append(progress,bar);
-  if(has||value>=q.goal)c.append(mqRelicCard(r,true,has));
-  else if(modeToday()==='rest'&&q.metric!=='rest')c.append(node('p','Сегодня можно отдохнуть. Испытание останется доступным.','small'));
-  else c.append(studyButton('Перейти к практике',()=>{mq75Route(q.route);if(q.route==='home')$('dailyDashboard').scrollIntoView({block:'start'});if(q.route==='boss'&&['bio','math','rus'].includes(q.metric))selectQuiz(q.metric);}));
+  const r=catalog.find(x=>x.id===mqRewardId(q));if(!pass(r))continue;
+  const has=mqRelicOwned(state,r.id),ready=mqRelicEligible(r.id,level,m),unlocked=level>=q.level||has,value=Math.min(q.goal,m[q.metric]||0),c=node('article',undefined,'mq-level-quest');
+  const b=studyButton('',()=>{mqRelicSelected=r.id;mqRelicRenderDetail();$('mqRelicDetail').scrollIntoView({block:'nearest'});});b.className='mq-quest-tile';b.append(node('span',r.glyph,'mq-relic-glyph'),node('strong',q.name),node('span',has?'Получен':ready?'Забрать':unlocked?value+' / '+q.goal:'Ур. '+q.level,'mq-relic-status'));c.append(b);
+  if(unlocked){const bar=node('div',undefined,'bar'),fill=node('span');fill.style.width=(has?1:value/q.goal)*100+'%';bar.append(fill);c.append(bar);}
   quests.append(c);
  }
+ const visible=mqRelicTab==='levels'?levels:quests;if(!visible.children.length)visible.append(node('p','Нет наград с таким статусом.','small'));
+ mqRelicRenderDetail();
 }
+for(const b of $('mqRelicCollection').querySelectorAll('[data-relic-tab]'))b.onclick=()=>{mqRelicTab=b.dataset.relicTab;mqRelicSelected=null;mqRelicRender();};
+$('mqRelicFilter').onchange=()=>{mqRelicFilter=$('mqRelicFilter').value;mqRelicSelected=null;mqRelicRender();};
 const mqRelicOldStats=renderStats;
 renderStats=function(){mqRelicOldStats();mqRelicRender();};
 const mqRelicOldIntelChanged=intelChanged;
