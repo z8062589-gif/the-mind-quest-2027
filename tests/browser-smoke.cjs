@@ -109,6 +109,47 @@ async function main(){
   assert.equal(await page.evaluate(id=>mq93Get(id).reason,nextId),'timeout');
   assert.ok(await page.locator('#mq93ArchiveRows').getByRole('button',{name:'Разбор',exact:true}).count()>=2);
   console.log('Timed exam, independent attempts, restore, expiry and diagnostic queue PASS');
+  // Full short-part diagnostics and resumable partial work.
+  const coverage=await page.evaluate(()=>Object.fromEntries(['bio','math','rus'].map(id=>[id,plusDiagKeys(id).map(k=>plusFind(k).n)])));
+  for(const [id,n] of [['bio',21],['math',12],['rus',26]])assert.deepEqual(coverage[id],Array.from({length:n},(_,i)=>i+1));
+  assert.equal(await page.evaluate(()=>mq95Extra.length),9);
+  await page.evaluate(()=>mq95OpenDiagnostic('bio'));
+  const diagId=await page.evaluate(()=>plusSessionKey);
+  assert.equal(await page.evaluate(()=>plusActiveSession().keys.length),21);
+  assert.ok(await page.locator('#plusHint').isHidden());
+  await page.evaluate(()=>{$('plusAnswer').value=plusTask().ans.split(';')[0];plusCheck();});
+  assert.equal(await page.evaluate(()=>Object.keys(plusActiveSession().answers).length),1);
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mq95OpenDiagnostic==='function');
+  await page.evaluate(()=>mq95OpenDiagnostic('bio'));
+  assert.equal(await page.evaluate(()=>plusSessionKey),diagId);
+  assert.equal(await page.evaluate(()=>Object.keys(plusActiveSession().answers).length),1);
+  await page.evaluate(()=>plusFinish(true));
+  assert.match(await page.locator('#plusStatus').textContent(),/охват 1\/21/);
+  assert.equal(await page.evaluate(id=>state.plusSessions[id].partial,diagId),true);
+  await page.evaluate(()=>mq95OpenDiagnostic('math'));
+  await page.evaluate(()=>{for(let i=0;i<12;i++){$('plusAnswer').value=plusTask().ans.split(';')[0];plusCheck();}});
+  assert.match(await page.locator('#plusStatus').textContent(),/охват 12\/12/);
+  assert.ok(await page.evaluate(()=>Object.values(state.plusSessions).some(s=>s.id==='math'&&s.finished&&!s.partial)));
+  const review=await page.evaluate(()=>{
+   const q=mq95Extra.find(t=>t.id==='bio'&&t.n===21);
+   state.plusEvents??={};state.plusEvents['synthetic-spaced']={key:q.key,result:'ok',day:mq95Day(day,-1),at:mq95Day(day,-1)+'T10:00:00.000Z'};plusEventSource=null;
+   return intelQueue(intelEvents()).some(x=>x.action?.key===q.key&&x.due===day&&x.source.includes('Интервальное'));
+  });assert.ok(review);
+  await page.evaluate(()=>{location.hash='intelligence';showRoute(false);});
+  await page.locator('#mq95Anchor').fill(await page.evaluate(()=>mq95Day(day,-1)));
+  await page.locator('#mq95CalendarSave').click();
+  assert.match(await page.locator('#mq95CalendarToday').textContent(),/После смены.*0 мин/);
+  await page.locator('#mq95CalendarApply').click();
+  assert.equal(await page.evaluate(()=>modeToday()),'rest');
+  assert.match(await page.locator('#intelRoute').textContent(),/День отдыха/);
+  await page.evaluate(()=>{state.modes[day]='light';$('mq95OverrideDate').value=day;$('mq95OverrideKind').value='deep';});
+  await page.locator('#mq95Calendar details').first().evaluate(e=>e.open=true);
+  await page.locator('#mq95OverrideSave').click();
+  assert.match(await page.locator('#mq95CalendarToday').textContent(),/90 мин/);
+  assert.equal(await page.locator('#mq95CalendarRows .bio-description').count(),14);
+  assert.ok(await page.evaluate(()=>state.studyCalendar.overrides[day]==='deep'));
+  console.log('Expanded diagnostics, resume, interval queue, rest mode and calendar exceptions PASS');
+
 
 
   await page.evaluate(()=>{location.hash='intelligence';});
@@ -124,7 +165,7 @@ async function main(){
   // Backup export and actual file input restore on isolated synthetic state only.
   await page.evaluate(()=>{state.authorPaperDrafts={'bio-A':{'1':'synthetic backup'}};state.deepDrafts={'bio-22-1':'synthetic deep draft'};state.plusGoal='2027-06-01';save(false);});
   const downloadP=page.waitForEvent('download');await page.locator('#export').evaluate(b=>b.click());const download=await downloadP;
-  const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(exported.authorPaperDrafts['bio-A']['1'],'synthetic backup');assert.equal(exported.authorExamAttempts[examId].answers[1],'но');
+  const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(exported.authorPaperDrafts['bio-A']['1'],'synthetic backup');assert.ok(exported.studyCalendar&&exported.plusSessions[diagId]);assert.equal(exported.authorExamAttempts[examId].answers[1],'но');
   await page.evaluate(()=>{state.authorPaperDrafts['bio-A']['1']='changed before restore';save(false);});
   page.once('dialog',d=>d.accept());
   await page.locator('#import').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
