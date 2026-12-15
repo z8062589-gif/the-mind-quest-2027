@@ -45,6 +45,17 @@ intelQueue=function(events){
  }
  return q.sort((a,b)=>(a.priority??3)-(b.priority??3)||(b.repeats||0)-(a.repeats||0)||String(a.due||a.at||'9999').localeCompare(String(b.due||b.at||'9999')));
 };
+
+// The matching/order workshop uses the same dates for its own counter.
+const mqErrorPreviousWsDue=wsDue;
+wsDue=function(key){
+ if(!/^ws:(bio|math|rus):(match|order):\d+$/.test(key))return mqErrorPreviousWsDue(key);
+ const history=wsHistory(key).map(e=>({...e,result:e.result==='retry'?'wrong':e.result})),r=mqErrorProgress(history,day);
+ if(!r.hadError)return mqErrorPreviousWsDue(key);
+ if(r.status!=='mastered')return r.due;
+ const last=mq95Group(history,day).filter(g=>g.ok&&!g.bad).at(-1)?.day;
+ return last?mq95Day(last,30):null;
+};
 let mqErrorCurrent=null;
 function mqErrorStart(r){mqErrorCurrent=mqErrorIdentity(r.action);intelOpen(r.action);mqErrorReturnRender();}
 function mqErrorReturnRender(){
