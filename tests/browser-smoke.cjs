@@ -110,6 +110,34 @@ async function main(){
   await page.locator('[data-error-filter="due"]').click();
   await page.evaluate(raw=>{state=JSON.parse(raw);warmIndexSource=null;save(false);refreshAfterCloud();},oldErrorState);
   console.log('Compact relic filters and error journal stages, reset and navigation PASS');
+  const routeTest=await page.evaluate(()=>{
+   const old=state;try{
+    state=JSON.parse(JSON.stringify(state));state.dailyRoutePlans={};state.dailyRouteMarks={};state.modes[day]='light';state.warm??={};state.warm[day]={};for(const u of subjects)for(const x of dailyWarm(u.id).slice(0,3))state.warm[day][x.key]=true;
+    const a=plusDeck.bio.find(q=>q.level===2),b=plusDeck.bio.find(q=>q.key!==a.key&&q.level===2);
+    state.plusEvents={};plusEventSource=null;
+    const one={id:'bio',topic:'Первая тема',source:'Тест',due:day,priority:1,action:{type:'plus',key:a.key}},two={...one,topic:'Другая тема',action:{type:'plus',key:b.key}};
+    const first=intelPlan([], [one,two],'light');
+    state.plusEvents.test={key:a.key,result:'ok',day,at:new Date().toISOString()};plusEventSource=null;
+    const second=intelPlan([], [two],'light'),saved=state.dailyRoutePlans[day].light.items;
+    return {first:first[0]?.action.key===a.key,finished:second.length===0,saved:saved.length===1&&saved[0].action.key===a.key};
+   }finally{state=old;plusEventSource=null;warmIndexSource=null;save(false);refreshAfterCloud();}
+  });assert.deepEqual(routeTest,{first:true,finished:true,saved:true});
+  const journalTest=await page.evaluate(()=>{
+   const old=state;try{
+    state=JSON.parse(JSON.stringify(state));state.plusEvents={};plusEventSource=null;
+    const q=plusDeck.bio.find(x=>x.level===2),k=q.key;
+    state.plusEvents.err={key:k,result:'wrong',day:mq95Day(day,-1),at:mq95Day(day,-1)+'T12:00:00Z'};plusEventSource=null;
+    const due=intelQueue(intelEvents()).some(x=>x.action?.key===k&&x.due===day);
+    state.plusEvents.ok={key:k,result:'ok',day,at:day+'T12:00:00Z'};plusEventSource=null;
+    const r=mqErrorRows().find(x=>x.key===k),waiting=!intelQueue(intelEvents()).some(x=>x.action?.type==='plus'&&x.action.key===k);
+    const ws=wsItems('bio','match')[0],russian=rlDeck.punct[0];
+    const events=[{src:'ws',id:'bio',topic:ws.q[0],key:ws.key,day:mq95Day(day,-1),result:'wrong',self:false,action:{type:'ws',id:'bio',mode:'match',index:Number(ws.key.split(':').at(-1))}},{src:'rus',id:'rus',topic:russian[0],key:'punct:0',day:mq95Day(day,-1),result:'wrong',self:false,action:{type:'rus',mode:'punct',index:0}}];
+    const more=mqErrorRows(events);
+    return {due,waiting,stage:r?.stage,next:r?.due===mq95Day(day,3),extra:more.length};
+   }finally{state=old;plusEventSource=null;warmIndexSource=null;save(false);refreshAfterCloud();}
+  });assert.deepEqual(journalTest,{due:true,waiting:true,stage:1,next:true,extra:2});
+  console.log('Bounded daily route, consistent review queue and extended exact error sources PASS');
+
 
 
 
