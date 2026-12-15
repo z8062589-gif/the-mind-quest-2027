@@ -1,0 +1,24 @@
+name: Mind Quest regression
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/regression.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Run isolated browser tests
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/mq-test-key.pem -out /tmp/mq-test-cert.pem -days 1 -subj '/CN=localhost'
+          MQ_TEST_KEY=/tmp/mq-test-key.pem MQ_TEST_CERT=/tmp/mq-test-cert.pem node tests/browser-smoke.cjs
