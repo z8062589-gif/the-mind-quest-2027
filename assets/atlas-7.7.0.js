@@ -93,4 +93,9 @@ mqPart('Мышечный пучок',154,144,'Группа мышечных во
 mqPart('Мышечное волокно',231,160,'Многоядерная поперечнополосатая клетка.','M204 140H278V180H204Z',mqBlue),
 mqPart('Миофибрилла',265,200,'Состоит из повторяющихся саркомеров.','M204 194H294V205H204Z',mqPale)])
 };
+mqAtlasAdd['plant-stem'].parts[0].evenOdd=true;
+mqAtlasAdd['micro-yeast'].parts[0].evenOdd=true;
+mqAtlasAdd['artery-vein'].parts[1].evenOdd=true;
+mqAtlasAdd['artery-vein'].parts[3].d+='M201 103Q275 81 282 148Q269 207 203 194Q187 150 201 103Z';
+mqAtlasAdd['artery-vein'].parts[3].evenOdd=true;
 Object.assign(organModels,mqAtlasAdd);
