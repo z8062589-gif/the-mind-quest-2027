@@ -80,7 +80,7 @@ intelQueue=function(events){
  }
  return q.sort((a,b)=>(a.priority??3)-(b.priority??3)||(b.repeats||0)-(a.repeats||0)||String(a.at||'').localeCompare(String(b.at||'')));
 };
-function mq95Config(){const c=state.studyCalendar||{};return {dates:{...mq95Dates,...(c.dates||{})},anchor:Object.hasOwn(c,'anchor')?(mq95Date(c.anchor)?c.anchor:''):'2026-12-15',overrides:c.overrides&&typeof c.overrides==='object'?c.overrides:{}};}
+function mq95Config(){const c=state.studyCalendar||{};return {dates:Object.fromEntries(mq95Subjects.map(id=>[id,mq95Date(c.dates?.[id])?c.dates[id]:mq95Dates[id]])),anchor:Object.hasOwn(c,'anchor')?(mq95Date(c.anchor)?c.anchor:''):'2026-12-15',overrides:c.overrides&&typeof c.overrides==='object'&&!Array.isArray(c.overrides)?{...c.overrides}:{}};}
 const mq95Kind={shift:'Смена',recovery:'После смены · восстановление',normal:'Обычный день',deep:'Свободный день',rest:'Отдых',light:'Лёгкий день',exam:'Экзамен',eve:'Накануне экзамена',done:'Все даты прошли'};
 function mq95Weakness(){
  const out={bio:0,math:0,rus:0};for(const id of mq95Subjects)out[id]=mq95ExamWeak(id).length;
@@ -121,7 +121,7 @@ $('mq95CalendarPrev').onclick=()=>{$('mq95CalendarFrom').value=mq95Day($('mq95Ca
 $('mq95CalendarNext').onclick=()=>{$('mq95CalendarFrom').value=mq95Day($('mq95CalendarFrom').value||day,14);mq95CalendarRender();};
 $('mq95CalendarApply').onclick=()=>{
  const k=mq95CalendarDay(day,mq95Config(),mq95Weakness()).kind,m={shift:'light',recovery:'rest',normal:'normal',deep:'deep',rest:'rest',light:'light',exam:'rest',eve:'light'}[k];
- if(!m)return;state.modes[day]=m;save();renderQuests();renderHome();intelRender();
+ if(!m)return;if(!state.studyCalendar)state.studyCalendar=mq95Config();state.modes[day]=m;save();renderQuests();renderHome();intelRender();
 };
 const mq95OldPlan=intelPlan;
 intelPlan=function(rows,queue,mode=modeToday()){
