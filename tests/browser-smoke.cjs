@@ -343,6 +343,36 @@ async function main(){
   assert.deepEqual(contentAudit.errors,[]);
   assert.ok(Object.values(contentAudit.guards).every(Boolean),JSON.stringify(contentAudit.guards));
   console.log('433 biology/Russian bank positions: structure, accepted keys and strict format guards PASS');
+  const extendedAudit=await page.evaluate(()=>{
+   const errors=[],deepCounts={},papers={},before=JSON.stringify(state);
+   for(const id of ['bio','math','rus']){
+    const deck=dpDeck[id];deepCounts[id]=deck.length;const keys=new Set();
+    for(const q of deck){if(!q.key||keys.has(q.key)||!q.prompt?.trim()||!q.title?.trim()||!Array.isArray(q.steps)||!q.steps.length||q.steps.some(t=>typeof t!=='string'||!t.trim()))errors.push(q.key);keys.add(q.key);}
+   }
+   for(const [id,p] of Object.entries(mq80Papers)){
+    papers[id]=[p.short.length,p.deep.length];
+    const frozen=mq93Create(id,p,1000,235,p.texts||[]);
+    for(const [i,q] of p.short.entries()){
+     if(!q[0]?.trim()||!q[1]?.trim()||!q[2]?.trim())errors.push(id+':'+(i+1)+':empty');
+     for(const a of q[1].split(';'))if(!mq80Compare(id,i+1,a)||!mq93Correct(frozen,i+1,a))errors.push(id+':'+(i+1)+':'+a);
+    }
+    for(const [i,q] of p.deep.entries())if(!q[0]?.trim()||!q[1]?.trim()||!Array.isArray(q[2])||!q[2].length||q[2].some(t=>!t?.trim()))errors.push(id+':deep:'+i);
+    if(JSON.stringify(frozen.snapshot.short)!==JSON.stringify(p.short)||JSON.stringify(frozen.snapshot.deep)!==JSON.stringify(p.deep))errors.push(id+':snapshot');
+   }
+   const guards={proof:dpDeck.math.find(q=>q.key==='math-14-3').steps[1].includes('других рёбер'),
+    verb:mq80Papers['rus-B'].short[11][0].includes('они кле'),
+    bio:mq80Papers['bio-B'].deep[4][2].length===4,
+    mathB:mq80Papers['math-B'].deep[1][2].some(t=>t.includes('перпендикулярна')||t.includes('⊥')),
+    unchanged:JSON.stringify(state)===before};
+   return {deepCounts,papers,errors,guards};
+  });
+  assert.deepEqual(extendedAudit.deepCounts,{bio:47,math:52,rus:7});
+  assert.equal(Object.keys(extendedAudit.papers).length,9);
+  for(const [id,counts] of Object.entries(extendedAudit.papers))assert.deepEqual(counts,id.startsWith('bio')?[21,7]:id.startsWith('math')?[12,7]:[26,1]);
+  assert.deepEqual(extendedAudit.errors,[]);
+  assert.ok(Object.values(extendedAudit.guards).every(Boolean),JSON.stringify(extendedAudit.guards));
+  console.log('106 extended cards and 222 author-paper positions: inventory, solutions, all short keys, frozen snapshots PASS');
+
 
 
 
