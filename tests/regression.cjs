@@ -63,4 +63,37 @@ check('advanced math task keys and worked solutions',()=>{
  const tasks=sandbox.dpDeck.math;assert.equal(tasks.length,9);assert.equal(new Set(tasks.map(x=>x.key)).size,9);
  assert.ok(tasks.every(x=>x.n>=13&&x.n<=19&&x.prompt&&x.steps.length>=3));
 });
+const exam=vm.runInNewContext(read('assets/exam-session-core-7.9.3.js')+'\n;({mq93Create,mq93Write,mq93Close,mq93Remaining,mq93Results,mq93Diagnostics,mq93Correct})');
+const examPaper={id:'bio',variant:'B',short:[['Question','135','Explanation',true],['Question2','12','Explanation']],deep:[['Title','Prompt',['Step']]]};
+check('exam snapshot and independent attempts',()=>{
+ const a=exam.mq93Create('bio-B',examPaper,1000,1,[]),b=exam.mq93Create('bio-B',examPaper,2000,1,[]);
+ assert.ok(exam.mq93Write(a,1,'531',1500));assert.equal(b.answers[1],undefined);
+ const changed=JSON.parse(JSON.stringify(examPaper));changed.short[0][1]='999';const c=exam.mq93Create('bio-B',changed,3000,1,[]);
+ assert.equal(a.snapshot.short[0][1],'135');assert.equal(c.snapshot.short[0][1],'999');assert.equal(exam.mq93Remaining(a,16000),45);
+ assert.equal(exam.mq93Results(a).length,0);
+});
+check('exam immutable submission, blanks and manual assessment',()=>{
+ const a=exam.mq93Create('bio-B',examPaper,1000,1,[]);
+ exam.mq93Write(a,1,'531',2000);exam.mq93Write(a,3,'draft',2000);
+ assert.ok(exam.mq93Close(a,3000,'submitted'));assert.equal(exam.mq93Write(a,1,'bad',4000),false);
+ assert.equal(exam.mq93Close(a,4000,'submitted'),false);assert.equal(json(exam.mq93Results(a).map(x=>x.result)),json(['ok','blank','pending']));
+ assert.equal(json(exam.mq93Results(a,{3:'self-weak'}).map(x=>x.result)),json(['ok','blank','self-weak']));
+});
+check('exam expiry and answer sequence',()=>{
+ const a=exam.mq93Create('bio-B',examPaper,1000,1,[]);
+ assert.equal(exam.mq93Write(a,1,'135',61000),false);assert.ok(exam.mq93Close(a,90000,'timeout'));assert.equal(a.finished,61000);assert.equal(a.reason,'timeout');
+ assert.equal(exam.mq93Correct(a,2,'21'),false);assert.equal(exam.mq93Correct(a,1,'531'),true);
+});
+check('diagnostic latest attempt, review removal, old history retained',()=>{
+ const a=exam.mq93Create('bio-B',examPaper,1000,1,[]),b=exam.mq93Create('bio-B',examPaper,3000,1,[]);
+ exam.mq93Write(a,1,'bad',1100);exam.mq93Close(a,2000);
+ exam.mq93Write(b,1,'135',3100);exam.mq93Write(b,2,'21',3100);exam.mq93Close(b,4000);
+ const rows=exam.mq93Diagnostics([['a',a],['b',b]],{},{b:{3:true}});
+ assert.equal(rows.length,1);assert.equal(rows[0].attempt,'b');assert.equal(rows[0].n,2);assert.equal(exam.mq93Results(a)[0].result,'wrong');
+});
+check('cloud merge preserves independent exams and finished answer snapshot',()=>{
+ const a=exam.mq93Create('bio-B',examPaper,1000,1,[]),b=JSON.parse(JSON.stringify(a)),c=JSON.parse(JSON.stringify(a));exam.mq93Write(b,1,'135',1200);exam.mq93Close(b,1500);exam.mq93Write(c,2,'12',1300);
+ const out=merge({authorExamAttempts:{x:a}},{authorExamAttempts:{x:b}},{authorExamAttempts:{x:c,y:c}},[],[]);
+ assert.equal(out.authorExamAttempts.x.finished,1500);assert.equal(out.authorExamAttempts.x.answers[1],'135');assert.equal(out.authorExamAttempts.x.answers[2],undefined);assert.ok(out.authorExamAttempts.y);
+});
 console.log('Passed '+passed+' regression groups. Structure checks do not prove subject accuracy.');
