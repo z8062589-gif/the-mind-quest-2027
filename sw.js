@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='the-mind-quest-static-5.0.0', BASE=self.registration.scope;
-const ASSETS=["assets/style-5.0.0.css","assets/bank-5.0.0.js","assets/app-5.0.0.js","manifest.webmanifest","assets/icon-192.png","assets/icon-512.png"].map(p=>new URL(p,BASE).href);
+const CACHE='the-mind-quest-static-5.1.0', BASE=self.registration.scope;
+const ASSETS=["assets/style-5.1.0.css","assets/bank-5.1.0.js","assets/app-5.1.0.js","manifest.webmanifest","assets/icon-192.png","assets/icon-512.png"].map(p=>new URL(p,BASE).href);
 const INDEX=new URL('index.html',BASE).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([INDEX,...ASSETS].map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('the-mind-quest-static-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
