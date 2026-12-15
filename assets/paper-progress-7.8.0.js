@@ -161,13 +161,13 @@ function mq80StatsData(id,events=mq80Events()){
 }
 function mq80StatsRender(){
  const root=$('mq80StatsRows'),id=$('mq80StatsSubject').value||'bio';root.replaceChildren();
- const events=mq80Events(),rows=mq80StatsData(id,events),last=mq80Latest(events);
+ const events=mq80Events(),rows=mq80StatsData(id,events);
  const any=rows.some(r=>r.auto||r.self);
  if(!any)root.append(node('p','Проверок пока нет. После проверки авторского варианта здесь появится статистика по номерам.','small'));
  for(const r of rows){
-  const el=node('div',undefined,'bio-description');el.append(node('h4','№ '+r.n+' · '+curriculum[id][r.n-1][0]),node('p',r.auto?'Краткие: '+r.wrong+' ошибок из '+r.auto+' проверок':r.self?'':'Краткие: нет данных','small'));
+  const el=node('div',undefined,'bio-description');el.append(node('h4','№ '+r.n+' · '+curriculum[id][r.n-1][0]));if(r.n<=finalConfig[id].short)el.append(node('p',r.auto?'Краткие: '+r.wrong+' ошибок из '+r.auto+' проверок':'Краткие: нет данных','small'));else if(!r.self)el.append(node('p','Самооценок пока нет','small'));
   if(r.self)el.append(node('p','Самооценки: '+r.weak+' требуют повторения из '+r.self,'small'));
-  if(r.last){el.append(node('p','Последняя отметка: '+mq80Label(r.last.paper,r.n,last)+' · '+r.last.day+' · незакрытых заданий этого номера: '+r.open,'small'));el.append(studyButton('Открыть последний вариант',()=>mq80Go(r.last.paper,r.n)));}
+  if(r.last){el.append(node('p','Последняя отметка: '+({ok:'Верно',wrong:'Неверно','self-ok':'Самопроверка: решено','self-weak':'Самопроверка: нужно повторить'}[r.last.result])+' · '+r.last.day+' · незакрытых заданий этого номера: '+r.open,'small'));el.append(studyButton('Открыть последний вариант',()=>mq80Go(r.last.paper,r.n)));}
   root.append(el);
  }
 }
@@ -194,8 +194,6 @@ const mq80OldFinal=renderFinal;
 renderFinal=function(){mq80OldFinal();mq80ResumeRender();};
 const mq80OldRefresh=refreshAfterCloud;
 refreshAfterCloud=function(){mq80OldRefresh();mq80Refresh();};
-const mq80OldProgress=localProgressExists;
-localProgressExists=function(s){return mq80OldProgress(s)||Object.keys(mq80Object(s.authorPaperChecks)).length>0||Object.values(mq80Object(s.authorPaperDrafts)).some(p=>Object.values(mq80Object(p)).some(v=>typeof v==='string'&&v.trim()));};
 const mq80OldIntelRender=intelRender;
 intelRender=function(){mq80OldIntelRender();if($('mq80Stats').open)mq80StatsRender();};
 mq80ResumeRender();
