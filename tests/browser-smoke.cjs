@@ -145,6 +145,32 @@ async function main(){
    }finally{state=old;plusEventSource=null;warmIndexSource=null;save(false);refreshAfterCloud();}
   });assert.deepEqual(journalTest,{due:true,waiting:true,stage:1,next:true,extra:2});
   console.log('Bounded daily route, consistent review queue and extended exact error sources PASS');
+  // Weekly chart, future review calendar and independently saved active time.
+  const insightSnapshot=await page.evaluate(()=>JSON.stringify(state));
+  await page.evaluate(()=>{
+   const q=mq98WarmPool('bio')[0];state.warmAttempts??={};state.warmAttempts['mq-insight-error']={subject:'bio',question:q.key,day:day,result:'wrong'};
+   state.activeStudyTime={[day]:{'synthetic':125}};warmIndexSource=null;
+   mq75Route('intelligence');mqInsightWeekRender();mqInsightCalendarRender();
+  });
+  assert.equal(await page.locator('#mqWeekChart .mq-week-row').count(),7);
+  assert.equal(await page.locator('#mqReviewDays .mq-review-day').count(),14);
+  assert.ok(Number(await page.locator('#mqReviewDays .mq-review-day').nth(1).locator('strong').textContent())>=1);
+  await page.locator('#mqReviewDays .mq-review-day').nth(1).click();
+  assert.ok(await page.locator('#mqReviewList .mq-route-status-row').count()>=1);
+  await page.locator('#mqWeekSubject').selectOption('bio');
+  await page.locator('#mqWeekPrev').click();
+  assert.equal(await page.locator('#mqWeekNext').isEnabled(),true);
+  await page.locator('#mqWeekNext').click();
+  await page.evaluate(()=>{mq75Route('home');mqInsightTimeLabel();});
+  assert.equal(await page.locator('#mqActiveToday').textContent(),'2 мин');
+  await page.evaluate(()=>{mqInsightPending=30;mqInsightFlush(false);});
+  assert.equal(await page.evaluate(()=>mqInsightSeconds(state,day)),155);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>typeof mqInsightSeconds==='function');
+  assert.equal(await page.evaluate(()=>mqInsightSeconds(state,day)),155);
+  await page.evaluate(raw=>{state=JSON.parse(raw);warmIndexSource=null;save(false);refreshAfterCloud();},insightSnapshot);
+  console.log('Weekly chart, 14-day calendar and saved active-time estimate PASS');
+
 
 
 
