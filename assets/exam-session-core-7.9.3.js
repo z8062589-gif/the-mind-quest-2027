@@ -31,10 +31,17 @@ function mq93Results(s,marks={}){
  });
 }
 function mq93Diagnostics(entries,marks={},reviews={}){
- // Latest completed attempt per subject determines current priorities; history is retained.
- const latest=new Map(),history=new Map();
- for(const [id,s] of entries){if(!mq93Valid(s)||!s.finished)continue;const list=history.get(s.subject)||[];list.push([id,s]);history.set(s.subject,list);const old=latest.get(s.subject);if(!old||s.finished>old[1].finished||(s.finished===old[1].finished&&id>old[0]))latest.set(s.subject,[id,s]);}
+ // Cache each attempt's result for this pass instead of recomputing it for each number.
+ const history=new Map();
+ for(const [id,s] of entries){if(!mq93Valid(s)||!s.finished)continue;const list=history.get(s.subject)||[];list.push([id,s]);history.set(s.subject,list);}
  const out=[];
- for(const [id,s] of latest.values())for(const r of mq93Results(s,marks[id]))if(['wrong','blank','self-weak','pending'].includes(r.result)&&!reviews[id]?.[r.n]){const recent=history.get(s.subject).sort((a,b)=>b[1].finished-a[1].finished||b[0].localeCompare(a[0])).slice(0,3);const repeats=recent.filter(([k,v])=>['wrong','self-weak'].includes(mq93Results(v,marks[k])[r.n-1]?.result)).length;out.push({...r,attempt:id,subject:s.subject,paper:s.paper,finished:s.finished,repeats,sample:recent.length,priority:r.result==='wrong'||r.result==='self-weak'?1:r.result==='blank'?2:3});}
+ for(const list of history.values()){
+  const recent=list.sort((a,b)=>b[1].finished-a[1].finished||b[0].localeCompare(a[0])).slice(0,3).map(([id,s])=>({id,s,results:mq93Results(s,marks[id])}));
+  const {id,s,results}=recent[0];
+  for(const r of results){if(!['wrong','blank','self-weak','pending'].includes(r.result)||reviews[id]?.[r.n])continue;
+   const repeats=recent.filter(v=>['wrong','self-weak'].includes(v.results[r.n-1]?.result)).length;
+   out.push({...r,attempt:id,subject:s.subject,paper:s.paper,finished:s.finished,repeats,sample:recent.length,priority:r.result==='wrong'||r.result==='self-weak'?1:r.result==='blank'?2:3});
+  }
+ }
  return out.sort((a,b)=>a.priority-b.priority||b.repeats-a.repeats||b.finished-a.finished||a.n-b.n);
 }
