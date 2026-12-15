@@ -1,3 +1,10 @@
+# 7.7.4 · Selected codifier gaps
+
+- Added 11 topic modules with 33 original explanatory paragraphs, 22 short and five developed exercises. All new records have content codes and append-only IDs. The Academy information tab provides direct practice links; task numbers remain learning guides rather than verified KIM mappings.
+- Ten previously unconfirmed topic rows now have partial evidence; one previously partial row expanded. The updated CODIFIER-MAP-2027.md lists concrete exercise IDs. Selected codes checked against section 2 tables in the available 2027 PDF copies; no claim of complete coverage or external expert review.
+- Totals: 142 short records (138 groups after the four prior aliases), 65 developed records, 61 atlas models unchanged. No storage, design, or synchronization code changed.
+- 281 targeted assertions passed using actual bank data and simulated UI: prior 120 short and 60 developed objects unchanged; new IDs and accepted keys, subject filtering, 27 practice links, diagnostic protection and compatibility with saved progress fixture. All 21 external scripts in the cache manifest; new JS, inline script and service worker syntax checked. Actual browser and device/account testing remains pending.
+
 # 7.7.2 · Audit-first expansion
 
 - 61 atlas models, 120 additional short records, 60 developed-answer records; 12 new diagrams, 20 short and 6 developed tasks.
