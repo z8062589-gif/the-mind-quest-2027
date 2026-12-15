@@ -37,11 +37,11 @@ function mqRelicRender(){
   const c=node('article',undefined,'mq-level-quest');c.append(node('h4',q.name),node('p','Уровень '+q.level+' · награда: '+r.name,'small'));
   if(!unlocked){c.append(node('p','Испытание ещё закрыто.','small'));quests.append(c);continue;}
   c.append(node('p',q.desc,'small'));
-  const progress=node('p',value+' / '+q.goal+' '+q.unit,'small'),bar=node('div',undefined,'bar'),fill=node('span');
-  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',q.name);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(q.goal));bar.setAttribute('aria-valuenow',String(value));fill.style.width=value/q.goal*100+'%';bar.append(fill);c.append(progress,bar);
+  const progress=node('p',has?'Испытание пройдено · награда сохранена':value+' / '+q.goal+' '+q.unit,'small'),bar=node('div',undefined,'bar'),fill=node('span');
+  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',q.name);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(q.goal));bar.setAttribute('aria-valuenow',String(has?q.goal:value));fill.style.width=(has?1:value/q.goal)*100+'%';bar.append(fill);c.append(progress,bar);
   if(has||value>=q.goal)c.append(mqRelicCard(r,true,has));
   else if(modeToday()==='rest'&&q.metric!=='rest')c.append(node('p','Сегодня можно отдохнуть. Испытание останется доступным.','small'));
-  else c.append(studyButton('Перейти к практике',()=>{mq75Route(q.route);if(q.route==='home')$('dailyDashboard').scrollIntoView({block:'start'});}));
+  else c.append(studyButton('Перейти к практике',()=>{mq75Route(q.route);if(q.route==='home')$('dailyDashboard').scrollIntoView({block:'start'});if(q.route==='boss'&&['bio','math','rus'].includes(q.metric))selectQuiz(q.metric);}));
   quests.append(c);
  }
 }
