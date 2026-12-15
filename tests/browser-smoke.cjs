@@ -1,0 +1,69 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),https=require('node:https'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+async function main(){
+ const server=https.createServer({key:fs.readFileSync(process.env.MQ_TEST_KEY),cert:fs.readFileSync(process.env.MQ_TEST_CERT)},(req,res)=>{
+  try{const u=new URL(req.url,'https://localhost'),rel=decodeURIComponent(u.pathname).replace(/^\/+/,'')||'index.html',p=path.resolve(root,rel);if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('not found');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(p).pipe(res);}
+  catch{res.writeHead(404);res.end('Not found');}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true,args:['--ignore-certificate-errors']});
+  const context=await browser.newContext({ignoreHTTPSErrors:true,acceptDownloads:true}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  const base='https://127.0.0.1:'+server.address().port+'/';
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>typeof mq81Detail==='function'&&typeof mq80Refresh==='function');
+  const version=await page.locator('#appVersion').textContent();
+  console.log('Release',version);
+  const routes=['home','study','journey','intelligence','more','academy','boss','workshop-general','workshop-bio','workshop-math','workshop-rus','final','quests','admission','codex','grace','letters','account'];
+  const layout=[];
+  for(const width of [320,375,480,768,1000,1440]){
+   await page.setViewportSize({width,height:900});
+   for(const route of routes){
+    await page.evaluate(r=>{location.hash=r;},route);
+    await page.waitForFunction(r=>location.hash==='#'+r,route);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const result=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,visible:[...document.querySelectorAll('section[data-page]')].filter(e=>!e.hidden&&e.getClientRects().length).length}));
+    if(result.visible===0||result.scroll>result.width+2)layout.push({width,route,...result});
+   }
+  }
+  console.log('Layout overflow/empty route cases:',JSON.stringify(layout));
+  await page.evaluate(()=>{location.hash='intelligence';});await page.waitForFunction(()=>location.hash==='#intelligence');
+  // Exercise the real renderer and its existing CSS with synthetic actions.
+  await page.evaluate(()=>{const el=document.createElement('div');el.id='mqTestRows';el.style.width='100%';const q=warmBank('bio');for(const x of q.slice(0,3))el.append(intelRouteRow('Биология · Генетика и деление клеток','Разминка · 2026-12-15',{type:'world',id:'bio',topic:canonicalTopic('bio',x),key:x.key}));el.append(intelRouteRow('Биология · Генетика и деление клеток','Академия · № 3',{type:'academy',id:'bio',index:2}));document.querySelector('#intelligence').append(el);});
+  for(const width of [320,375,480,768,1000]){
+   await page.setViewportSize({width,height:900});
+   const items=await page.locator('#mqTestRows button').evaluateAll(bs=>bs.map(b=>({label:b.textContent,w:b.clientWidth,h:b.getBoundingClientRect().height,scroll:b.scrollWidth})));
+   assert.equal(items.length,5);for(const b of items){assert.ok(b.h>=43&&b.scroll<=b.w+1,JSON.stringify({width,b}));}
+  }
+  assert.equal(await page.locator('#mqTestRows .mq81-queue-detail').count(),4);await page.locator('#mqTestRows').evaluate(e=>e.remove());
+  // Backup export and actual file input restore on isolated synthetic state only.
+  await page.evaluate(()=>{state.authorPaperDrafts={'bio-A':{'1':'synthetic backup'}};state.deepDrafts={'bio-22-1':'synthetic deep draft'};state.plusGoal='2027-06-01';save(false);});
+  const downloadP=page.waitForEvent('download');await page.locator('#export').evaluate(b=>b.click());const download=await downloadP;
+  const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(exported.authorPaperDrafts['bio-A']['1'],'synthetic backup');
+  await page.evaluate(()=>{state.authorPaperDrafts['bio-A']['1']='changed before restore';save(false);});
+  page.once('dialog',d=>d.accept());
+  await page.locator('#import').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
+  await page.waitForFunction(()=>state.authorPaperDrafts?.['bio-A']?.['1']==='synthetic backup');
+  const previous=await page.evaluate(()=>JSON.parse(localStorage.getItem('mind-quest-sasha-v1-pre-restore')));
+  assert.equal(previous.authorPaperDrafts['bio-A']['1'],'changed before restore');
+  assert.equal(await page.evaluate(()=>state.deepDrafts['bio-22-1']),'synthetic deep draft');
+  console.log('Backup export/restore PASS');
+  // Verify cache installation and genuine offline navigation in this browser.
+  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});
+  const cache=await page.evaluate(async()=>{const ks=await caches.keys();return ks.find(k=>k.startsWith('the-mind-quest-static-'));});
+  assert.equal(cache,'the-mind-quest-static-'+version);
+  await context.setOffline(true);
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mq81Detail==='function');
+  assert.equal(await page.locator('#appVersion').textContent(),version);
+  assert.equal(await page.evaluate(()=>state.authorPaperDrafts['bio-A']['1']),'synthetic backup');
+  await page.evaluate(()=>{location.hash='academy';});await page.waitForFunction(()=>!document.querySelector('#academy').hidden);
+  await context.setOffline(false);console.log('PWA offline reload PASS');
+  assert.deepEqual(errors,[],'Uncaught browser errors');assert.deepEqual(layout,[],'Responsive layout failures');
+  console.log('Browser smoke tests PASS');
+ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});
