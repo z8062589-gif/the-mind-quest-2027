@@ -5,12 +5,12 @@ for(const q of mq95Extra){if(plusByKey.has(q.key))throw Error('Duplicate '+q.key
 dpCoverage();
 let mq95Selection=null,mq95Cache=null;
 function mq95State(){
- const events=plusEvents();
- if(mq95Cache?.events===events&&mq95Cache.day===day)return mq95Cache;
- const grouped=new Map(),reviews=new Map();
- for(const e of events){if(!grouped.has(e.key))grouped.set(e.key,[]);grouped.get(e.key).push(e);}
+ const raw=plusEvents();
+ if(mq95Cache?.raw===raw&&mq95Cache.day===day)return mq95Cache;
+ const events=raw.map(e=>({...e,key:mq73Canonical(e.key)})),grouped=new Map(),reviews=new Map(),latest=new Map();
+ for(const e of events){if(!grouped.has(e.key))grouped.set(e.key,[]);grouped.get(e.key).push(e);if(!latest.has(e.key)||String(e.at)>=String(latest.get(e.key).at))latest.set(e.key,e);}
  for(const [k,rows] of grouped)reviews.set(k,mq95Review(rows,day));
- return mq95Cache={events,day,reviews};
+ return mq95Cache={raw,events,day,reviews,latest};
 }
 function mq95ExamWeak(id){
  return [...new Set(mq93Diagnostics(mq93Entries(),state.authorExamMarks,{}).filter(x=>x.subject===id&&['wrong','blank','self-weak'].includes(x.result)).map(x=>x.n))];
@@ -18,7 +18,7 @@ function mq95ExamWeak(id){
 plusSession=function(id){
  return Object.entries(state.plusSessions||{}).filter(([,s])=>s?.id===id&&!s.finished&&Array.isArray(s.keys)&&s.keys.length>0&&s.keys.length<=100&&new Set(s.keys).size===s.keys.length&&s.keys.every(k=>plusFind(k)?.id===id)).sort((a,b)=>String(b[1].at).localeCompare(String(a[1].at)))[0];
 };
-plusDiagKeys=function(id){return mq95DiagnosticKeys(plusDeck[id],plusEvents(),finalConfig[id].short,day);};
+plusDiagKeys=function(id){return mq95DiagnosticKeys(mq73Pool(id),mq95State().events,finalConfig[id].short,day);};
 const mq95OldPlusRender=plusRender;
 plusRender=function(){
  mq95OldPlusRender();const q=plusTask(),s=plusActiveSession();
@@ -31,10 +31,10 @@ plusRender=function(){
  }
 };
 plusAdaptive=function(id,number=null){
- const x=mq95Choose(plusDeck[id],plusEvents(),day,plusKey,number,mq95ExamWeak(id));mq95Selection=x;return x?.q||plusDeck[id][0];
+ const x=mq95Choose(mq73Pool(id),mq95State().events,day,mq73Canonical(plusKey),number,mq95ExamWeak(id));mq95Selection=x;return x?.q||plusDeck[id][0];
 };
 plusReview=function(){
- const {reviews}=mq95State(),all=plusDeck[plusId].filter(q=>{const r=reviews.get(q.key);return r&&(r.dueNow||(r.bad&&r.last===day&&plusLatest(q.key)?.result!=='ok'));});
+ const {reviews,latest}=mq95State(),all=mq73Pool(plusId).filter(q=>{const r=reviews.get(q.key);return r&&(r.dueNow||(r.bad&&r.last===day&&latest.get(q.key)?.result!=='ok'));});
  if(!all.length){plusSetTask(plusAdaptive(plusId),'practice');$('plusStatus').textContent='Нет повторений со сроком на сегодня. Новая практика по желанию.';return;}
  const q=all.sort((a,b)=>String(reviews.get(a.key).due).localeCompare(String(reviews.get(b.key).due))||a.n-b.n)[0];
  mq95Selection=null;plusSetTask(q,'review');$('plusStatus').textContent='Интервальное повторение · срок '+reviews.get(q.key).due+' · этап '+(reviews.get(q.key).stage+1)+' из 5';
@@ -71,10 +71,10 @@ function mq95DiagnosticArchive(){
 }
 const mq95OldQueue=intelQueue;
 intelQueue=function(events){
- const q=mq95OldQueue(events).filter(x=>x.action?.type!=='plus'),{reviews}=mq95State();
+ const q=mq95OldQueue(events).filter(x=>x.action?.type!=='plus'),{reviews,latest}=mq95State();
  for(const [k,r] of reviews){
   const task=plusFind(k);if(!task)continue;
-  const immediate=r.bad&&r.last===day&&plusLatest(k)?.result!=='ok';
+  const immediate=r.bad&&r.last===day&&latest.get(k)?.result!=='ok';
   if(!r.dueNow&&!immediate)continue;
   q.push({id:task.id,topic:mq76Title(task.id,task),source:r.dueNow?'Интервальное повторение · этап '+(r.stage+1)+'/5':'Разбор сегодняшней ошибки',due:r.dueNow?r.due:null,priority:r.dueNow?1:2,at:r.due||'',action:{type:'plus',key:k}});
  }
