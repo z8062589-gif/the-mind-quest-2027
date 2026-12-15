@@ -32,6 +32,31 @@ async function main(){
   }
   console.log('Layout overflow/empty route cases:',JSON.stringify(layout));
   await page.evaluate(()=>{location.hash='intelligence';});await page.waitForFunction(()=>location.hash==='#intelligence');
+  // Check atlas count, all existing model descriptors and real navigation to each new model.
+  const atlas=await page.evaluate(()=>{
+   const count={anatomy:0,botany:0,zoology:0,cell:0},bad=[];
+   for(const [id,m] of Object.entries(organModels)){
+    count[organGroup(id)]++;
+    if(!m.title||!m.intro||!m.base||!Array.isArray(m.parts)||m.parts.length<2){bad.push(id);continue;}
+    for(const [i,p] of m.parts.entries())if(!p.name||!p.why||!p.d||!p.color||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>320||p.y<0||p.y>310)bad.push(id+':'+i);
+   }
+   return {count,bad,added:Object.keys(mq83Models)};
+  });
+  assert.deepEqual(atlas.count,{anatomy:28,botany:17,zoology:14,cell:18});assert.deepEqual(atlas.bad,[]);assert.equal(atlas.added.length,10);
+  await page.setViewportSize({width:375,height:900});
+  for(const id of atlas.added){
+   await page.evaluate(id=>{mq75OpenAtlas(id);},id);
+   await page.waitForFunction(id=>document.querySelector('#organSelect').value===id&&document.querySelector('#organDrawing svg')!==null,id);
+   const detail=await page.evaluate(id=>({title:organModels[id].title,parts:organModels[id].parts.length,markers:document.querySelectorAll('#organDrawing [data-organ-target]').length,inSearch:mq75BuildIndex().some(x=>x.kind==='atlas'&&x.title===organModels[id].title)}),id);
+   assert.equal(detail.parts,detail.markers);assert.ok(detail.inSearch,id);
+   await page.locator('#organBuild').click();
+   await page.evaluate(()=>{organPickPart(0);organTarget(0);});
+   assert.ok(await page.evaluate(()=>organSolved.has(0)),id);
+   await page.locator('#organExplore').click();
+  }
+  console.log('Atlas descriptor/search/navigation/build checks PASS: '+JSON.stringify(atlas.count));
+  await page.evaluate(()=>{location.hash='intelligence';});
+  await page.waitForFunction(()=>!document.querySelector('#intelligence').hidden);
   // Exercise the real renderer and its existing CSS with synthetic actions.
   await page.evaluate(()=>{const el=document.createElement('div');el.id='mqTestRows';el.style.width='100%';const q=warmBank('bio');for(const x of q.slice(0,3))el.append(intelRouteRow('Биология · Генетика и деление клеток','Разминка · 2026-12-15',{type:'world',id:'bio',topic:canonicalTopic('bio',x),key:x.key}));el.append(intelRouteRow('Биология · Генетика и деление клеток','Академия · № 3',{type:'academy',id:'bio',index:2}));document.querySelector('#intelligence').append(el);});
   for(const width of [320,375,480,768,1000]){
