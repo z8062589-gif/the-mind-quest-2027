@@ -66,10 +66,36 @@ const mqMathFirst=[
 ['Функция f(x)=ax+b проходит через точки (1;4) и (3;10). Найди f(5).','16','a=3, b=1, f(5)=16.'],
 ['Найди наибольшее значение f(x)=−x²+6x−5 на отрезке [0;5].','4','f(x)=4−(x−3)²; максимум 4 при x=3.']
 ];
+const mqMathFirstB=[
+['В равнобедренном треугольнике боковые стороны равны 10, основание равно 12. Найди высоту к основанию.','8','√(10²−6²)=8.'],
+['Даны векторы a=(−3;4) и b=(5;−2). Найди длину вектора a+b.','2,828427','a+b=(2;2); длина 2√2.'],
+['В цилиндре радиус основания 3, высота 7. Найди V/π.','63','V=πr²h=63π.'],
+['В коробке 18 синих и 12 красных карандашей. Какова вероятность выбрать красный?','0,4','12/30=0,4.'],
+['Честную монету бросают трижды. Какова вероятность ровно двух орлов?','0,375','Три исхода из восьми: 3/8.'],
+['Реши уравнение 5^(2x−1)=125.','2','125=5³; 2x−1=3.'],
+['Найди значение (√18+√8)².','50','√18=3√2, √8=2√2; (5√2)²=50.'],
+['Найди угловой коэффициент касательной к y=2x²−5x+1 в точке x=3.','7','y′=4x−5; y′(3)=7.'],
+['Путь при равноускоренном движении без начальной скорости S=at²/2. При a=2 м/с² и S=49 м найди время t (с).','7','49=t², t>0.'],
+['Смешали 300 г 10%-го и 200 г 20%-го раствора соли. Найди концентрацию полученного раствора в процентах.','14','(30+40)/500·100=14.'],
+['График функции y=k/x проходит через точку (4;6). Найди значение y при x=8.','3','k=24; 24/8=3.'],
+['Найди наименьшее значение f(x)=x³−3x на отрезке [0;2].','-2','f′=3x²−3; минимум при x=1, f(1)=−2; f(0)=0, f(2)=2.']
+];
+// Short exam answers must be terminating decimals or integers.
+mqMathFirstB[1]=['Даны векторы a=(−3;4) и b=(6;0). Найди длину вектора a+b.','5','a+b=(3;4); √(9+16)=5.'];
 function mqTrialRender(){
- const root=$('mqTrialContent');root.replaceChildren();
- for(const [i,[q,a,ex]] of mqMathFirst.entries()){const d=node('details');d.append(node('summary','№ '+(i+1)+' · '+q),node('p','Ответ: '+a+' · '+ex));root.append(d);}
- for(let n=13;n<=19;n++){const q=mqDeepAdd.math.find(t=>t.n===n),d=node('details');d.append(node('summary','№ '+n+' · '+q.title),node('p',q.prompt,'dp-text'));const sol=node('details');sol.append(node('summary','Решение'),...q.steps.map(t=>node('p',t)));d.append(sol);root.append(d);}
+ const root=$('mqTrialContent'),variant=$('mqTrialVariant').value==='B'?'B':'A',first=variant==='A'?mqMathFirst:mqMathFirstB;
+ root.replaceChildren();
+ const answers=[];
+ for(const [i,[q,a,ex]] of first.entries()){
+ const item=node('div',undefined,'bio-description'),input=node('input');input.type='text';input.inputMode='decimal';input.placeholder='Ответ';input.setAttribute('aria-label','Ответ на задание '+(i+1));answers.push([input,a]);
+ const solution=node('details');solution.append(node('summary','Ответ и решение'),node('p',a+' · '+ex));item.append(node('h4','№ '+(i+1)),node('p',q),input,solution);root.append(item);
+ }
+ const score=node('p','Заполни краткие ответы, затем проверь их.','small');
+ root.append(studyButton('Проверить первую часть',()=>{
+ let correct=0,answered=0;for(const [input,key] of answers){const raw=input.value.trim().replace(',','.').replace('−','-');if(raw){answered++;if(/^[+-]?\d+(?:\.\d+)?$/.test(raw)&&Number(raw)===Number(key.replace(',','.')))correct++;}}
+ score.textContent='Отвечено: '+answered+'/12; верно: '+correct+'/12. Это учебная проверка, не итоговый балл ЕГЭ.';
+ }),score);
+ for(let n=13;n<=19;n++){const q=variant==='A'?mqDeepAdd.math.find(t=>t.n===n):dpDeck.math.find(t=>t.n===n&&!t.key.startsWith('mq77-')),item=node('div',undefined,'bio-description');item.append(node('h4','№ '+n+' · '+q.title),node('p',q.prompt,'dp-text'));const sol=node('details');sol.append(node('summary','Решение'),...q.steps.map(t=>node('p',t)));item.append(sol);root.append(item);}
 }
 function mqCoverageRender(){
  const root=$('mqCoverageActual');root.replaceChildren();
@@ -79,5 +105,5 @@ mqProcessInit();
 for(const id of ['mqCrossRate','mqCrossPhase'])$(id).oninput=mqCrossRender;mqCrossRender();
 for(const id of ['mqGeoEdge','mqGeoAngle'])$(id).oninput=mqGeoRender;mqGeoRender();
 $('mqParamA').oninput=mqParamRender;mqParamRender();
-$('mqMathTrial').ontoggle=()=>{if($('mqMathTrial').open)mqTrialRender();};
+$('mqMathTrial').ontoggle=()=>{if($('mqMathTrial').open&&!$('mqTrialContent').children.length)mqTrialRender();};$('mqTrialVariant').onchange=mqTrialRender;
 $('mqCoverageDetails').ontoggle=()=>{if($('mqCoverageDetails').open)mqCoverageRender();};
