@@ -8,7 +8,7 @@ function mq93Get(id){return mq93Obj(state.authorExamAttempts)[id];}
 function mq93Label(s){return finalConfig[s.subject].name+' · '+s.variant;}
 function mq93Date(t){return new Date(t).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'});}
 function mq93Clock(s){const sec=mq93Remaining(s,Date.now());return Math.floor(sec/3600)+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
-function mq93Select(id,n=1){const s=mq93Get(id);if(!mq93Valid(s))return;mq93Selected=id;mq93Number=Math.max(1,Math.min(mq93Count(s),n));mq93Mounted='';mq93Render();}
+function mq93Select(id,n=1){const active=mq93Active();if(active.length&&!active.some(([k])=>k===id))id=active[0][0];const s=mq93Get(id);if(!mq93Valid(s))return;mq93Selected=id;mq93Number=Math.max(1,Math.min(mq93Count(s),n));mq93Mounted='';mq93Render();}
 function mq93Start(paper){
  mq93Expire();const active=mq93Active();
  if(active.length){mq93Select(active[0][0]);return;}
@@ -75,7 +75,9 @@ function mq93DiagnosticRender(){
 }
 function mq93Render(){
  const active=mq93Active();
+ if(active.length&&!active.some(([id])=>id===mq93Selected))mq93Selected=active[0][0];
  if(!mq93Get(mq93Selected))mq93Selected=active[0]?.[0]||null;
+ mq93Archive.hidden=!!active.length;$('mq93DiagnosticCard').hidden=!!active.length;
  let s=mq93Get(mq93Selected);
  $('mq93StartBtn').disabled=!!active.length||!!finalCurrent();
  $('mq93Paper').disabled=!!active.length||!!finalCurrent();
