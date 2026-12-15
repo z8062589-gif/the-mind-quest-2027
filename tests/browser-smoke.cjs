@@ -74,17 +74,19 @@ async function main(){
    return {out,duplicates};
   });console.log('Full bank inventory:',JSON.stringify(inventory));
   const atlasGeometry=await page.evaluate(()=>{
-   const original=organId,mode=organMode,miss=[],overlap=[];let total=0;
+   const original=organId,mode=organMode,miss=[],overlap=[],renderedOverlap=[];let total=0;
    for(const [id,m] of Object.entries(organModels)){
     organId=id;organStart('explore');const svg=$('organDrawing').querySelector('svg'),paths=[...svg.children].filter(e=>e.tagName.toLowerCase()==='path').slice(-m.parts.length);
+    const labels=[...svg.querySelectorAll('[data-organ-target] circle')].map(e=>[Number(e.getAttribute('cx')),Number(e.getAttribute('cy'))]);
+    for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++)if(Math.hypot(labels[i][0]-labels[j][0],labels[i][1]-labels[j][1])<24-1e-8)renderedOverlap.push(id+':'+i+'/'+j);
     for(const [i,p] of m.parts.entries()){
      total++;const point=svg.createSVGPoint();point.x=p.x;point.y=p.y;if(!paths[i]?.isPointInFill(point))miss.push(id+':'+i);
      for(let j=i+1;j<m.parts.length;j++)if(Math.hypot(p.x-m.parts[j].x,p.y-m.parts[j].y)<22)overlap.push(id+':'+i+'/'+j);
     }
    }
    organId=original;organStart(mode);
-   return {total,models:Object.keys(organModels).length,markerOutsideFill:miss,overlap};
-  });assert.equal(atlasGeometry.models,110);
+   return {total,models:Object.keys(organModels).length,markerOutsideFill:miss,overlap,renderedOverlap};
+  });assert.equal(atlasGeometry.models,110);assert.deepEqual(atlasGeometry.renderedOverlap,[]);
   console.log('Atlas marker geometry candidates (manual review needed):',JSON.stringify(atlasGeometry));
   const aliasAudit=await page.evaluate(()=>{
    const aliases=[...mq98WarmAliases],bad=[];
@@ -268,6 +270,60 @@ async function main(){
   await page.evaluate(()=>{location.hash='academy';});await page.waitForFunction(()=>!document.querySelector('#academy').hidden);
   await context.setOffline(false);console.log('PWA offline reload PASS');
   assert.deepEqual(errors,[],'Uncaught browser errors');assert.deepEqual(layout,[],'Responsive layout failures');
+
+  // Two independent Chromium profiles using the real client sync routine and a fake CAS backend.
+  // No real account, tokens, Supabase network or personal data are involved.
+  let remote=null,casMisses=0,lateOnce=null;
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  async function mockRequest({route,method,body}){
+   if(method==='GET')return {data:remote?[copy(remote)]:[]};
+   if(method==='POST'){if(remote)return {status:409,error:'duplicate'};remote={payload:copy(body.payload),revision:body.revision};return {data:null};}
+   if(method==='PATCH'){
+    if(lateOnce){const fn=lateOnce;lateOnce=null;await fn();}
+    const revision=Number(route.match(/revision=eq\.(\d+)/)?.[1]);
+    if(!remote||remote.revision!==revision){casMisses++;return {data:[]};}
+    remote={payload:copy(body.payload),revision:body.revision};return {data:[{revision:remote.revision}]};
+   }
+   return {status:400,error:'Unexpected test route'};
+  }
+  const ca=await browser.newContext({ignoreHTTPSErrors:true}),cb=await browser.newContext({ignoreHTTPSErrors:true});
+  try{
+   const A=await ca.newPage(),B=await cb.newPage();
+   for(const p of [A,B]){
+    await p.exposeFunction('mqMockRequest',mockRequest);
+    await p.goto(base,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof mq99MarkerLayout==='function');
+    await p.evaluate(()=>{
+     cloudRequest=async(route,{method='GET',body}={})=>{const r=await window.mqMockRequest({route,method,body});if(r.error){const e=Error(r.error);e.status=r.status;throw e;}return r.data;};
+     cloudConfig={url:'https://synthetic.supabase.co',publicKey:'synthetic'};
+     cloudSession={user:{id:'synthetic',email:'synthetic@example.invalid'},access_token:'synthetic',expires_at:Date.now()/1000+3600};
+     cloudBase=undefined;cloudRetryAt=0;cloudBusy=false;
+    });
+   }
+   await A.evaluate(async()=>{state.authorPaperDrafts={'bio-A':{'1':'A'}};await cloudSync(true);});
+   await B.evaluate(async()=>{await cloudSync(true);});
+   assert.equal(await B.evaluate(()=>state.authorPaperDrafts['bio-A']['1']),'A');
+   await ca.setOffline(true);
+   await A.evaluate(async()=>{state.authorPaperDrafts['bio-A']['2']='offline A';save(false);await cloudSync(true);});
+   assert.equal(await A.evaluate(()=>state.authorPaperDrafts['bio-A']['2']),'offline A');
+   assert.equal(remote.payload.authorPaperDrafts['bio-A']['2'],undefined);
+   await B.evaluate(async()=>{state.authorPaperDrafts['bio-A']['3']='B online';await cloudSync(true);});
+   await ca.setOffline(false);await A.evaluate(async()=>{await cloudSync(true);});
+   await B.evaluate(async()=>{await cloudSync(true);});
+   assert.equal(await B.evaluate(()=>state.authorPaperDrafts['bio-A']['2']),'offline A');
+   assert.equal(await A.evaluate(()=>state.authorPaperDrafts['bio-A']['3']),'B online');
+   // Inject a server-side revision race during PATCH; client retries rather than overwriting.
+   lateOnce=async()=>{remote.payload.authorPaperDrafts['bio-A']['4']='racing device';remote.revision++;};
+   await A.evaluate(async()=>{state.authorPaperDrafts['bio-A']['5']='A retry';await cloudSync(true);});
+   assert.ok(casMisses>=1);assert.equal(remote.payload.authorPaperDrafts['bio-A']['4'],'racing device');assert.equal(remote.payload.authorPaperDrafts['bio-A']['5'],'A retry');
+   await B.evaluate(async()=>{await cloudSync(true);});
+   // Conflict on same answer must retain both copies in local conflict backup.
+   await A.evaluate(async()=>{state.authorPaperDrafts['bio-A']['1']='A conflict';await cloudSync(true);});
+   await B.evaluate(async()=>{state.authorPaperDrafts['bio-A']['1']='B conflict';await cloudSync(true);});
+   assert.equal(remote.payload.authorPaperDrafts['bio-A']['1'],'B conflict');
+   const conflict=await B.evaluate(()=>JSON.parse(localStorage.getItem('mind-quest-sasha-v1-cloud-conflict')));
+   assert.equal(conflict.local.authorPaperDrafts['bio-A']['1'],'B conflict');assert.equal(conflict.remote.authorPaperDrafts['bio-A']['1'],'A conflict');
+   console.log('Two isolated profiles, mocked cloud CAS, offline recovery and conflict backup PASS');
+  }finally{await ca.close();await cb.close();}
   console.log('Browser smoke tests PASS');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 }
