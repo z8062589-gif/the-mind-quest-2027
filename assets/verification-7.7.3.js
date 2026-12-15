@@ -28,3 +28,9 @@ plusRender=function(){mq73RenderOriginal();if(plusMode!=='diagnostic')$('plusSta
 $('plusReview').onclick=plusReview;
 const mq73Blood=organModels['blood-cells'];
 if(mq73Blood){mq73Blood.intro+=' Центральное просветление эритроцита связано с двояковогнутой формой, это не отверстие.';mq73Blood.parts[0].why+=' В центре клетка тоньше, поэтому на мазке видна более светлая область.';mq73Blood.base+='<g fill="#c9908d"><circle cx="76" cy="92" r="13"/><circle cx="232" cy="68" r="13"/><circle cx="72" cy="235" r="13"/></g>';}
+
+// Tighten the mathematical proof without changing the historical task ID.
+const mq73Cube=dpDeck.math.find(x=>x.key==='math-14-1');
+mq73Cube.steps[0]='Пусть O — точка пересечения AC и BD. Диагонали квадрата перпендикулярны, поэтому BD⊥AC.';
+mq73Cube.steps[1]='Проведём через O прямую, параллельную CC₁. Она лежит в плоскости ACC₁ и перпендикулярна основанию, следовательно, BD перпендикулярна ей. Эта прямая и AC пересекаются в O, поэтому BD⊥(ACC₁).';
+for(const q of dpDeck.math){q.prompt=q.prompt.replace('отберись корни','отбери корни');q.steps=q.steps.map(s=>s.replace(/ iff /g,' тогда и только тогда, когда '));}
