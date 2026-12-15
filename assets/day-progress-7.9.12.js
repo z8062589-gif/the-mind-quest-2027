@@ -56,7 +56,7 @@ function mqDayRender(){
  root.replaceChildren(node('h4',done?'Учебный день завершён':mode==='rest'?'Сегодня день отдыха':'Что сделано сегодня'));
  root.append(node('p','Разминка: '+warm+'/9 · проработано разных заданий: '+e.today.size+' · решено: '+e.solved,'small'));
  for(const s of e.subjects)root.append(node('p',s.name+': '+s.attempted+' проработано, '+s.solved+' решено'+(s.marked?' · квест отмечен':''),'small'));
- root.append(node('p','Работа над прежними ошибками: '+e.reviewed+' заданий · самостоятельно закреплено: '+e.clean+' · '+(e.manual?'разбор отмечен вручную':'ручной разбор не отмечен'),'small'));
+ root.append(node('p','Работа над прежними ошибками: '+e.reviewed+' заданий · чистых повторений сегодня: '+e.clean+' · '+(e.manual?'разбор отмечен вручную':'ручной разбор не отмечен'),'small'));
  root.append(node('p','Верные ответы и попытки в один день после ошибки/подсказки: '+e.sameDay+' (не считаются чистым повторением).','small'));
  if(mode!=='rest'){
   const marks=node('div',undefined,'mq-day-marks');
