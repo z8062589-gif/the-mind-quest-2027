@@ -18,6 +18,23 @@ async function main(){
   await page.waitForFunction(()=>typeof mq81Detail==='function'&&typeof mq80Refresh==='function');
   const version=await page.locator('#appVersion').textContent();
   console.log('Release',version);
+  // Character progress must be visible without expanding achievements.
+  await page.evaluate(()=>{location.hash='home';showRoute(false);});
+  await page.locator('#homeCharacterProgress').waitFor({state:'visible'});
+  assert.equal(await page.locator('#homeCharacterDetails').evaluate(el=>el.open),false);
+  for(const id of ['level','rank','xp','next','xpbar'])assert.ok(await page.locator('#'+id).isVisible()||id==='xpbar');
+  const character=await page.evaluate(()=>{
+   const original=state;
+   try{
+    state=JSON.parse(JSON.stringify(original));state.days={[day]:{bio:true,math:true}};state.answered=Object.fromEntries(warmBank('bio').slice(0,5).map(q=>[q.key,true]));state.rest={[day]:true};
+    renderStats();return {xp:$('xp').textContent,level:$('level').textContent,rank:$('rank').textContent,next:$('next').textContent,bar:$('xpbar').style.width,count:$('count').textContent,collapsed:!$('homeCharacterDetails').open};
+   }finally{state=original;renderStats();save(false);}
+  });
+  assert.deepEqual(character,{xp:'125',level:'2',rank:'Хранитель искры',next:'75 XP до нового уровня',bar:'25%',count:'2',collapsed:true});
+  await page.locator('#homeCharacterDetails summary').click();assert.ok(await page.locator('#achievements').isVisible());
+  await page.locator('#homeCharacterDetails summary').click();
+  console.log('Visible home level, XP and expandable achievements PASS');
+
   const baseline=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domReadyMs:Math.round(n.domContentLoadedEventEnd),responseEndMs:Math.round(n.responseEnd),resources:performance.getEntriesByType('resource').length};});
   const cachedAssets=JSON.parse(fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const ASSETS=(\[[^\n]+\])\.map/)[1]);
   console.log('Local synthetic load metrics:',JSON.stringify({...baseline,assetBytes:cachedAssets.reduce((a,p)=>a+fs.statSync(path.join(root,p)).size,0),assets:cachedAssets.length}));
