@@ -1,0 +1,23 @@
+# 7.7.2 — audit-first expansion (2026-12-15)
+
+## Source basis
+- Official release and approved materials: https://fipi.ru/ege/demoversii-specifikacii-kodifikatory
+- Official changes PDF (page 1 screenshot examined): https://doc.fipi.ru/ege/demoversii-specifikacii-kodifikatory/2027/Izmeneniya_KIM_EGE_2027.pdf — no substantial changes listed for biology, profile mathematics or Russian.
+- Approved biology codifier, signed title page and selected content pages inspected via published mirror: https://horoshist-center.ru/ege-2027/biologiya/ege-2027-biologiya-kodifikator.pdf . Not the downloaded official ZIP. Codes used to prioritize the new models: 2.3–2.4 (cell structures and metabolism), 4.1–4.5 (organism diversity, tissues, organs), 5.3 (blood). Experiment, genetics, ecology additions relate to 1.3, 3.3, 7.3 and 7.5. This is a targeted mapping, not a row-by-row certification of all exam content.
+- Independent chapter references for the new original instructional SVGs: https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells ; https://openstax.org/books/biology-2e/pages/30-2-stems ; https://openstax.org/books/biology-2e/pages/30-chapter-summary ; https://openstax.org/books/biology-2e/pages/28-1-phylum-porifera ; https://openstax.org/books/biology-2e/pages/28-4-superphylum-lophotrochozoa-mollusks-and-annelids ; https://openstax.org/books/biology-2e/pages/28-6-superphylum-ecdysozoa-arthropods ; https://openstax.org/books/biology-2e/pages/29-1-chordates ; https://openstax.org/books/anatomy-and-physiology-2e/pages/18-1-an-overview-of-blood ; https://openstax.org/books/anatomy-and-physiology-2e/pages/4-2-epithelial-tissue . These chapters were located and used as concept references, not an expert review of the drawings. Real micrographs remain external links.
+
+## Findings and changes
+- Inventory before: 74 base cards, 100 additional short-answer records, 54 developed-answer records, 49 atlas models; academyExtra contains 258 records (94 bio, 89 math, 75 rus). Four targeted wording/explanation clarifications: DNA in metaphase (not in an intact nucleus), textual evidence, accepted inflection form, and cyclist problem's distance assumption. Answer keys unchanged.
+- 100 pre-existing short records include an exact normalized duplicate; further semantic/template duplicates exist. Retained IDs and records to avoid invalidating histories. The coverage table now distinguishes count of records from count of normalized distinct wording; it does not claim semantic uniqueness.
+- 12 new models (2 human, 3 plants, 4 animals, 3 cell structures), 61 total. 20 new short records (10 bio, 4 math, 6 Russian), 6 new developed answers (3 bio, 3 math). Totals: 120 short records / 119 normalized distinct prompts, 60 developed answers. These are additive educational exercises, not official KIM. All new math/biology solutions were checked during drafting. No external subject expert review.
+- Per-subject counts: bio 28 base/44 additional short/27 deep; math 19/29/29; rus 27/47/4.
+
+## Verification before merging
+- 19 external JS files parse together, inline script and service worker parse separately; all external scripts present in precache. HTML IDs unique; all existing IDs and external references retained.
+- 795 assertions passed on actual bank data, including all 120 key lookups and accepted-answer strings, all 60 developed-answer records, 100 old short IDs/answers and 54 old deep records, 74 base records, 258 academyExtra records, and unchanged sample progress. Answer-string acceptance is not scientific validation.
+- 403 assertions each for early and deferred laboratory initialization (806 total): all 61 models render as SVG markup in simulated DOM, old 49 definitions identical, markers within bounds, category filtering, atlas reference switches, old bio/math/Russian routes, subject-specific math papers, unchanged progress fixture. Simulation does not test visual overlap, actual browser rendering, or real cloud synchronization.
+- The storage and sync code, old asset files, previous keys, and old model definitions remain unchanged. No user-data migration or reset performed. Existing offline cache version bumped; actual offline device test remains pending.
+
+## Open items
+- Full line-by-line content/skill coverage of the official codifiers (biology, math, Russian), all legacy answers/explanations, semantic duplicates and difficulty calibration, full visual/biological expert review, and real-device offline/online/account testing are NOT complete.
+- Continue prioritizing undercovered content over arbitrary counts. The 110-model target is an editorial goal rather than a FIPI requirement.
