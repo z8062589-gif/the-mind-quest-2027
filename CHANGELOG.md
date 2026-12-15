@@ -1,3 +1,9 @@
+# 7.6.4 · Separate atlas model lists
+
+- Subject selector filters the model dropdown to 24 human, 4 botanical, or 4 zoological models. Quick buttons select the appropriate group; returning to a group restores its last model within the current page session.
+- 124 simulated-DOM checks passed (62 each for early and lazy lab initialization), including all 32 model renders, ecology and previous navigation. No real-browser or device test performed.
+- Model definitions, progress keys, learning content and cloud code unchanged. Offline cache bumped to 7.6.4.
+
 # 7.6.3 · Biology lab initialization and atlas switching
 
 - Fixed mismatched ecology game/feedback DOM IDs (`eco*` vs `ecology*`), which previously interrupted `initBioSystems()` before `initOrgans()` could populate the model selector.
