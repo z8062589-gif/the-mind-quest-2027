@@ -59,6 +59,11 @@ async function main(){
   assert.ok(result.unique&&result.count===result.total&&result.finished);
   await page.evaluate(()=>{mq75Route('home');mqDayRender();});
   assert.match(await page.locator('#mqDayProgress').textContent(),/Биология: [1-9]\d* проработано/);
+  assert.match(await page.locator('#homeFocus').locator('..').textContent(),/Фокус по таймеру/);
+  await page.locator('#mqDayProgress').getByText('Разбор ошибок выполнен',{exact:true}).click();
+  assert.equal(await page.evaluate(()=>state.days[day].reflection),true);
+  assert.match(await page.locator('#mqDayProgress').textContent(),/разбор отмечен вручную/);
+
   page.once('dialog',d=>d.accept());await page.locator('#mqDayProgress').getByRole('button',{name:'Завершить учебный день'}).click();
   assert.equal(await page.evaluate(()=>state.dayFinished[day]),true);
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mqDayRender==='function');
