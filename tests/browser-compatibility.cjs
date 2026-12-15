@@ -35,7 +35,7 @@ async function main(){
   assert.deepEqual(layout,[]);
   await page.setViewportSize({width:375,height:812});
   // A new document has a defined sequential focus start; hash navigation retains the prior start.
-  await page.goto('http://127.0.0.1:'+server.address().port+'/#home',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/?mq-ui-keyboard=1#home',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof mq29FocusContent==='function');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'mq29Skip');
