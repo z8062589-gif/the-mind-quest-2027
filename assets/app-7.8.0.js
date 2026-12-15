@@ -359,7 +359,7 @@ function mergeData(base,local,remote,path=[],conflicts=[]){
   const b=Array.isArray(base)?base:[];return [...new Set([...b,...local,...remote])].filter(x=>b.includes(x)?local.includes(x)&&remote.includes(x):local.includes(x)||remote.includes(x)).sort((a,b)=>a-b);
  }
  // An active countdown and an exercise attempt are indivisible records, not independent fields.
- if(path.join('.')==='timer'||(path.length===3&&path[0]==='study'&&path[1]==='progress')){conflicts.push(path.join('.'));return cloneData(local);}
+ if(path.join('.')==='timer'||(path.length===3&&path[0]==='study'&&path[1]==='progress')||(path.length===3&&path[0]==='authorExamScores')||(path.length===3&&path[0]==='rusLabDrafts'&&path[2]==='rubric97')){conflicts.push(path.join('.'));return cloneData(local);}
  if(plain(local)&&plain(remote)&&(plain(base)||base===undefined)){
   let out={};for(const k of safeKeys(base,local,remote)){let v=mergeData(base?.[k],local[k],remote[k],[...path,k],conflicts);if(v!==undefined)out[k]=v;}return out;
  }
