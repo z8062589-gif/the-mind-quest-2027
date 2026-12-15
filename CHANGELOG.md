@@ -1,3 +1,10 @@
+# 7.6.3 · Biology lab initialization and atlas switching
+
+- Fixed mismatched ecology game/feedback DOM IDs (`eco*` vs `ecology*`), which previously interrupted `initBioSystems()` before `initOrgans()` could populate the model selector.
+- Atlas shortcuts now toggle the human system diagram and the organ constructor explicitly, with a selected-button state; the original Anatomy tab retains access to both.
+- 60 assertions passed using actual biology JS with a minimal simulated DOM: initialization, ecology rendering, six shortcut transitions, all 32 model renders, and all eight original tabs. This is not a real-browser or device test.
+- Model definitions, existing answer IDs, event keys, study banks, and cloud/local progress code unchanged. Offline cache bumped to 7.6.3.
+
 # 7.6.2 · Atlas navigation
 
 - Four direct links to cardiovascular system, human organs, botany and zoology; existing 32 models and all progress keys are unchanged.
