@@ -120,3 +120,16 @@ h1,h2,h3,h4,.serif{font-family:Georgia,'Times New Roman',serif;letter-spacing:0}
 #mqErrorReturn[hidden],#mqRouteStatus[hidden]{display:none}
 #mqErrorReturn{margin:0 0 12px}
 .mq-route-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #414b39}.mq-route-status-row>span:first-child{flex:1;min-width:120px;overflow-wrap:anywhere}.mq-route-status-row button{min-height:40px;white-space:normal}.mq-route-status-row .row{gap:5px;flex-wrap:wrap}
+
+#mqReviewDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}
+#mqReviewDays .mq-review-day{display:grid;gap:3px;place-items:center;min-width:0;padding:7px 2px;min-height:52px;white-space:normal}
+.mq-review-day strong{font-size:16px}
+#mqWeekChart{display:grid;gap:9px;margin:12px 0}
+.mq-week-row{display:grid;grid-template-columns:42px minmax(0,1fr) 52px;align-items:center;gap:7px;font-size:12px}
+.mq-week-row>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.mq-week-bar{height:13px;border-radius:4px;position:relative;background:#242d23;overflow:hidden}
+.mq-week-bar>span{display:block;height:100%;position:absolute;left:0;top:0;border-radius:4px}
+.mq-week-all{background:#626b5b}.mq-week-clean{background:#91a783}
+#mqWeekPanel .row{align-items:center;flex-wrap:wrap}
+#mqWeekPanel button{min-height:40px}
+@media(max-width:480px){#mqReviewDays{grid-template-columns:repeat(4,minmax(0,1fr))}.foundation-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.foundation-metrics article:last-child{grid-column:1/-1}.mq-week-row{grid-template-columns:38px minmax(0,1fr) 45px;gap:5px}}
