@@ -182,4 +182,21 @@ check('concurrent essay rubrics remain atomic, with a recorded conflict',()=>{
 check('partial score for author biology correspondence number 18',()=>{
  const q=['Соотнеси взаимодействия','2143','Объяснение'];assert.equal(rubric.mq97Short('bio',18,q,'2144',false).score,1);
 });
+const insights=vm.runInNewContext(read('assets/adaptive-core-7.9.5.js')+'\n'+read('assets/insights-core-7.9.18.js')+'\n;({mqInsightWeek,mqInsightSeconds,mqInsightTick,mqInsightCalendar})');
+check('weekly dynamics groups aliases and counts only clean automatic question-days',()=>{
+ const d='2026-12-15',base={day:d,id:'bio',src:'warm',key:'a'},rows=insights.mqInsightWeek([{...base,result:'ok'},{...base,key:'alias',result:'wrong'},{...base,key:'b',result:'ok'},{...base,key:'self',result:'ok',self:true},{...base,key:'future',day:'2026-12-16',result:'ok'},{...base,day:'2026-12-09',id:'rus',result:'ok'}],d,e=>e.key==='alias'?'a':e.key);
+ assert.equal(rows.length,7);assert.equal(rows[6].attempted,2);assert.equal(rows[6].clean,1);assert.equal(rows[0].subjects.rus.clean,1);
+});
+check('active practice estimator excludes hidden, unfocused, idle and suspended time',()=>{
+ const b={now:100000,last:95000,interaction:90000,visible:true,focused:true,practice:true};
+ assert.equal(insights.mqInsightTick(b),5);for(const field of ['visible','focused','practice'])assert.equal(insights.mqInsightTick({...b,[field]:false}),0);
+ assert.equal(insights.mqInsightTick({...b,interaction:0}),0);assert.equal(insights.mqInsightTick({...b,last:0}),0);
+ assert.equal(insights.mqInsightSeconds({activeStudyTime:{'2026-12-15':{a:35,b:25,bad:-1}}},'2026-12-15'),60);
+ const c=[],b0={activeStudyTime:{d:{a:30}}},l={activeStudyTime:{d:{a:60,b:10}}},r={activeStudyTime:{d:{a:45,c:20}}};
+ assert.equal(json(merge(b0,l,r,[],c)),json({activeStudyTime:{d:{a:60,b:10,c:20}}}));assert.deepEqual(c,[]);
+});
+check('review calendar shows overdue today, future dates and maintenance separately',()=>{
+ const rows=insights.mqInsightCalendar([{due:'2026-12-14',status:'due'},{due:'2026-12-18',status:'waiting'},{status:'mastered',events:[{day:'2026-11-15',result:'ok'}]},{due:'2027-01-20',status:'waiting'}],'2026-12-15',14);
+ assert.equal(rows.length,14);assert.equal(rows[0].items.length,2);assert.equal(rows[0].items.filter(x=>x.overdue).length,1);assert.equal(rows[3].items.length,1);assert.equal(rows.flatMap(r=>r.items).length,3);
+});
 console.log('Passed '+passed+' regression groups. Structure checks do not prove subject accuracy.');
