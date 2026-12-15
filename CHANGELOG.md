@@ -1,3 +1,9 @@
+# 7.7.8 · Essay and examination practice
+
+- Three original essay texts (260/273/275 words) with optional commentary guides in Russian Archive and matching Academy tasks. Old three Archive texts, indices and draft schema preserved. No automated expert scoring.
+- Two new biology modules: selection and biotechnology, six short and two developed tasks; six schematic atlas models (67 total). Third author math practice paper (19 tasks), seven developed tasks mirrored in Academy. Totals: 31 modules, 194 additional short records, 88 developed records, six Archive essay sources.
+- 303 bank/essay/practice UI assertions, 462 simulated atlas assertions, 54 independent calculations/sample checks (including all 36 short-answer keys in the three math papers). Full combined syntax of 27 external scripts plus one inline script passed; all external scripts present in precache. A transient numeric validation regex defect in variant C was found and corrected before merge. Existing data fixture and previous records retained. Atlas visual accuracy, full legacy-bank subject expertise, real-device and account tests remain pending. See CODIFIER-MAP-2027.md for sources and limitations.
+
 # 7.7.7 · Content depth
 
 - Ten additional modules (29 total), 40 explanatory paragraphs, 30 short and six developed exercises (188 and 76 records total). New original reading passage and integrated practice. 61 atlas models unchanged. Content codes verified against selected 2027 codifier tables; partial coverage only, not official KIM. Developed probability exercise is a study solution, not an official second-part question.
