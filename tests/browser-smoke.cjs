@@ -157,6 +157,39 @@ async function main(){
   assert.equal(await page.locator('#mq95CalendarRows .bio-description').count(),14);
   assert.ok(await page.evaluate(()=>state.studyCalendar.overrides[day]==='deep'));
   console.log('Expanded diagnostics, resume, interval queue, rest mode and calendar exceptions PASS');
+  // Criterion-based self-assessment in the completed examination, independent of answers.
+  await page.evaluate(()=>{
+   const p=mq80Papers['rus-B'],s=mq93Create('rus-B',p,Date.now()-200000,210,p.texts);
+   s.answers={8:'24316',27:Array(160).fill('слово').join(' ')};mq93Close(s,Date.now(),'submitted');
+   state.authorExamAttempts['synthetic-rubric']=s;save(false);mq93Go('synthetic-rubric',8);
+  });
+  assert.match(await page.locator('#mq97ExamScore').textContent(),/№ 8: 1\/2/);
+  await page.evaluate(()=>mq93Select('synthetic-rubric',27));
+  await page.locator('#mq97ExamScore details').evaluate(e=>e.open=true);
+  await page.locator('#mq97ExamScore details select').first().selectOption('yes');
+  const limits=[1,3,2,1,2,1,3,3,3,3];
+  for(let i=0;i<limits.length;i++)await page.locator('#mq97ExamScore details select').nth(i+1).selectOption(String(limits[i]));
+  assert.match(await page.locator('#mq97ExamScore').textContent(),/22\/22/);
+  await page.locator('#mq97ExamScore').getByRole('button',{name:'Сохранить самооценку'}).click();
+  assert.equal(await page.evaluate(()=>mq97ExamTotals(mq93Get('synthetic-rubric'),'synthetic-rubric').deep),22);
+  await page.evaluate(()=>{location.hash='workshop-rus';showRoute(false);rlSwitch('essay');});
+  assert.equal(await page.locator('#mq97EssayRubric select').count(),11);
+  await page.locator('#rlDraft-position').fill('Новый черновик');
+  assert.match(await page.locator('#mq97EssayRubric input').inputValue(),/2/);
+  // A true 3D section, not just a preselected polygon.
+  await page.evaluate(()=>{location.hash='workshop-math';showRoute(false);$('mq97SectionLab').open=true;});
+  await page.locator('#mq97SectionKind').selectOption('hexagon');
+  await page.locator('#mq97SectionDemo').click();
+  assert.match(await page.locator('#mq97SectionResult').textContent(),/Вершин: 6/);
+  const a=await page.locator('#mq97SectionResult').textContent();
+  await page.locator('#mq97SectionAz').evaluate(e=>{e.value=120;e.dispatchEvent(new Event('input'));});
+  assert.equal(await page.locator('#mq97SectionResult').textContent(),a);
+  await page.locator('#mq97SectionKind').selectOption('free');
+  for(const name of ['A','½ AB','B'])await page.locator('#mq97SectionPoints').getByRole('button',{name,exact:true}).click();
+  await page.locator('#mq97SectionBuild').click();
+  assert.match(await page.locator('#mq97SectionFeedback').textContent(),/не определяют плоскость/);
+  console.log('Partial scoring, saved essay rubric and rotating exact cube section PASS');
+
 
 
 
@@ -173,7 +206,7 @@ async function main(){
   // Backup export and actual file input restore on isolated synthetic state only.
   await page.evaluate(()=>{state.authorPaperDrafts={'bio-A':{'1':'synthetic backup'}};state.deepDrafts={'bio-22-1':'synthetic deep draft'};state.plusGoal='2027-06-01';save(false);});
   const downloadP=page.waitForEvent('download');await page.locator('#export').evaluate(b=>b.click());const download=await downloadP;
-  const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(exported.authorPaperDrafts['bio-A']['1'],'synthetic backup');assert.ok(exported.studyCalendar&&exported.plusSessions[diagId]);assert.equal(exported.authorExamAttempts[examId].answers[1],'но');
+  const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(exported.authorPaperDrafts['bio-A']['1'],'synthetic backup');assert.ok(exported.studyCalendar&&exported.plusSessions[diagId]);assert.equal(exported.authorExamScores['synthetic-rubric'][27].values.reduce((a,b)=>a+b),22);assert.equal(exported.authorExamAttempts[examId].answers[1],'но');
   await page.evaluate(()=>{state.authorPaperDrafts['bio-A']['1']='changed before restore';save(false);});
   page.once('dialog',d=>d.accept());
   await page.locator('#import').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
