@@ -245,6 +245,10 @@ async function main(){
    organId=original;organStart(mode);
    return {total,models:Object.keys(organModels).length,markerOutsideFill:miss,overlap,renderedOverlap};
   });assert.equal(atlasGeometry.models,110);assert.deepEqual(atlasGeometry.renderedOverlap,[]);
+  const correctedAnchors=['kidney:1','nephron:1','nephron:3','lung:1','lung:4','ear:6','joint:1','joint:2','neuron:0','liver:3','liver:4','spinal:1','spinal:3','spinal:4','tooth:0','tooth:3','pancreas:3','alveolus:2','vessel:3','vessel:4','lymphnode:0','testis:1'];
+  assert.deepEqual(atlasGeometry.markerOutsideFill.filter(x=>correctedAnchors.includes(x)),[]);
+  console.log('22 corrected anatomical anchors PASS');
+
   console.log('Atlas marker geometry candidates (manual review needed):',JSON.stringify(atlasGeometry));
   const aliasAudit=await page.evaluate(()=>{
    const aliases=[...mq98WarmAliases],bad=[];
