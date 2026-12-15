@@ -1,0 +1,55 @@
+/* Interface refinement, not a redesign. Existing artwork, semantic colors and route layout are retained. */
+:root{--mq29-text:#f0e7d5;--mq29-muted:#c6c8bc;--mq29-gold:#e5c992;--mq29-surface:#1b261e;--mq29-outline:#80856b;--mq29-focus:#f3d9a1;--mq29-gutter:clamp(12px,2.2vw,22px)}
+html{scroll-padding-top:76px;scroll-padding-bottom:16px}
+body{line-height:1.6}
+.small{color:var(--mq29-muted);line-height:1.55}
+section[data-page]{min-width:0;scroll-margin-top:12px}
+section[data-page]>h2{margin-bottom:14px}
+.card,.bio-description,.shell-tile{min-width:0;overflow-wrap:anywhere}
+.card{border-radius:var(--radius,9px);padding:clamp(14px,2vw,22px)}
+.card h3,.bio-description h4{line-height:1.25}
+.bio-description{padding:clamp(12px,1.5vw,16px)}
+.card p,.bio-description p{line-height:1.6}
+:where(input,textarea,select)::placeholder{color:#b4b8aa;opacity:1}
+:where(input,textarea,select,button){accent-color:#cdb47c}
+:where(input,select,textarea):not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){min-height:44px}
+:where(button,a,summary,input,textarea,select):focus-visible{outline:2px solid var(--mq29-focus);outline-offset:3px}
+.shell-nav a:focus-visible{outline:2px solid var(--mq29-focus);outline-offset:-3px}
+.shell-nav a[aria-current=page]{box-shadow:inset 0 -3px 0 #e5c992}
+.shell-context{min-width:0;overflow-wrap:anywhere}
+.shell-context a{flex-shrink:0}
+.shell-context #shellCurrent{text-align:right}
+details>summary{line-height:1.45;overflow-wrap:anywhere}
+.card>summary,.shell-plan-details>summary,.mq-character-details>summary,#theoryLibrary summary,#mq74Library summary{min-height:44px;padding-block:9px}
+.mq75-result small{opacity:1;color:var(--mq29-muted);font-size:13px}
+#mq75Results:empty{margin:0}
+#mq75SearchClear{min-height:44px}
+#thBlocks>details,#thRows>details,[id^="mq75-topic-"],#mq74Library,#plusPractice,#deepPractice,#organConstructor{scroll-margin-top:12px}
+#thBlocks>details>p{font-size:15px;line-height:1.65}
+#mq29Skip{position:fixed;left:var(--mq29-gutter);top:8px;z-index:1000;transform:translateY(calc(-100% - 24px));background:#e5c992;color:#171b14;border-color:#f3d9a1;font-weight:650;box-shadow:0 4px 12px #0008}
+#mq29Skip:focus{transform:none}
+.mq29-route-heading:focus{outline:2px solid var(--mq29-focus);outline-offset:5px;border-radius:3px}
+#mq29ContinueStudy{flex:1 1 12rem;max-width:100%;text-align:center}
+.mq29-study-actions{margin:12px 0;align-items:stretch}
+.mq29-study-actions>a{display:flex;align-items:center;padding:8px 12px;min-height:44px}
+@media(max-width:720px){
+ html{scroll-padding-top:12px;scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ body{font-size:16px;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ .wrap{padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))}
+ .small{font-size:14px}
+ .masthead .compact-timer,.masthead .cloud-badge{display:flex;align-items:center;min-height:44px;font-size:12px}
+ .shell-nav{padding-inline:max(6px,env(safe-area-inset-left,0px)) max(6px,env(safe-area-inset-right,0px));gap:3px}
+ .shell-nav a{min-height:60px;font-size:11px;white-space:normal;text-align:center;overflow-wrap:normal;line-height:1.15}
+ .shell-nav a[aria-current=page]{box-shadow:inset 0 3px 0 #e5c992}
+ .shell-nav svg{width:22px;height:22px}
+ .shell-tile small{font-size:13px}
+ .foundation-step .small,.mq-character-xp{font-size:13px}
+ .welcome-intro p{font-size:15px;line-height:1.55}
+ .mq29-study-actions>*{flex-basis:100%}
+ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]),select,textarea{font-size:16px!important;max-width:100%}
+ .mq75-search .row>button{width:100%}
+ #thBlocks>details>p{font-size:15px}
+ #mqErrorPanel button,.mq-route-status-row button,#mqWeekPanel button{min-height:44px}
+}
+@media(max-width:360px){.shell-nav a{font-size:10.5px;padding-inline:1px}.masthead{gap:6px}.masthead h1{letter-spacing:.04em}}
+@media(prefers-reduced-motion:reduce){#mq29Skip{transition:none}}
