@@ -52,6 +52,16 @@ function mqInsightWeekRender(){
   all.style.width=v.attempted/max*100+'%';clean.style.width=v.clean/max*100+'%';bar.append(all,clean);
   row.append(node('span',mqInsightFmt(r.day)),bar,node('span',v.clean+'/'+v.attempted,'small'));host.append(row);
  }
+ const topicGroups=new Map();
+ for(const e of events){
+  if(e.self||e.day<rows[0].day||e.day>end||!mqInsightSubjects.includes(e.id)||!['ok','wrong','hint'].includes(e.result)||(mqInsightSubject!=='all'&&e.id!==mqInsightSubject))continue;
+  const topic=e.topic||'Без темы',key=JSON.stringify([e.id,topic]),group=topicGroups.get(key)||{id:e.id,topic,events:[]};group.events.push(e);topicGroups.set(key,group);
+ }
+ const topics=[...topicGroups.values()].map(g=>{const w=mqInsightWeek(g.events,end,mqInsightCanon);return {...g,attempted:w.reduce((n,x)=>n+x.attempted,0),clean:w.reduce((n,x)=>n+x.clean,0)};}).sort((a,b)=>b.attempted-a.attempted||a.topic.localeCompare(b.topic,'ru'));
+ const topicHost=$('mqWeekTopics');topicHost.replaceChildren();
+ for(const g of topics.slice(0,8)){const row=node('div',undefined,'mq-route-status-row');row.append(node('span',mq76SubjectLabel(g.id)+' · '+g.topic),node('span',g.clean+'/'+g.attempted+' чистых','small'));topicHost.append(row);}
+ if(!topics.length)topicHost.append(node('p','За выбранную неделю нет автоматических результатов.','small'));
+ if(topics.length>8)topicHost.append(node('p','Показано 8 наиболее активно проработанных тем из '+topics.length+'.','small'));
  const totalSeconds=rows.reduce((n,r)=>n+mqInsightSeconds(state,r.day),0);
  $('mqWeekTime').textContent='Активное время в упражнениях (все предметы): '+Math.floor(totalSeconds/60)+' мин · учёт доступен с версии 7.9.18.';
 }
