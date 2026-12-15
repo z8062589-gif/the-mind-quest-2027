@@ -22,3 +22,22 @@ jobs:
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/mq-test-key.pem -out /tmp/mq-test-cert.pem -days 1 -subj '/CN=localhost'
           MQ_TEST_KEY=/tmp/mq-test-key.pem MQ_TEST_CERT=/tmp/mq-test-cert.pem node tests/browser-smoke.cjs
+
+  compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Cross-engine smoke test
+        env:
+          MQ_BROWSER: ${{ matrix.browser }}
+        run: node tests/browser-compatibility.cjs

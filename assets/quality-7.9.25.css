@@ -1,0 +1,7 @@
+/* Keyboard and touch affordances; preserve existing visual language. */
+:where(button,a,input,select,textarea,summary):focus-visible{outline:2px solid #e6cc98;outline-offset:3px}
+.mq-device-check pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;padding:10px;border:1px solid #515642;border-radius:6px;color:#d9c298;font-size:12px;line-height:1.55}
+.mq-device-check button{min-height:44px;max-width:100%;white-space:normal}
+.mq-device-check[open] summary{margin-bottom:10px}
+@media(pointer:coarse){#mqErrorPanel button,.mq-route-status-row button,#mqWeekPanel button,.mq75-result{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

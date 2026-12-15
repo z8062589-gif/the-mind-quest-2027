@@ -261,7 +261,8 @@ async function main(){
   assert.equal(fourthRevision.length,19);
   const fourthOutside=atlasGeometry.markerOutsideFill.filter(x=>fourthRevision.includes(x));
   console.log('Fourth atlas revision:',JSON.stringify({reviewed:19,inside:19-fourthOutside.length,remaining:fourthOutside}));
-  // Every remaining coordinate is reported even if not yet confirmed. Do not equate geometry with scientific accuracy.
+  assert.deepEqual(atlasGeometry.markerOutsideFill,[], 'All 512 anchors must lie inside their designated path');
+  // Geometry is not scientific accuracy.
   // Report all residual candidates explicitly; they require manual review before 8.0.
   // Do not turn a geometry check into a claim of subject accuracy.
   const targeted=await page.evaluate(()=>{
@@ -274,7 +275,7 @@ async function main(){
   console.log('Four targeted codifier modules and 17 registered exercises PASS');
   // Exercise supplemental modules through the real DOM, including their answer disclosures.
   const supplement=await page.evaluate(()=>{
-   const subject=$('mq74Subject'),root=$('mq74Lessons'),old=subject.value;
+   const subject=$('mq74Subject'),root=$('mq74Lessons'),old=subject.value;const search=$('mq75TopicSearch'),oldQuery=search.value;search.value='';
    const before=JSON.stringify(state);const out={};
    for(const id of ['bio','math','rus']){
     subject.value=id;subject.dispatchEvent(new Event('change'));
@@ -284,11 +285,32 @@ async function main(){
     for(const e of exercises)e.open=true;
     out[id]={cards:cards.length,exercises:exercises.length,answers:exercises.every(e=>e.querySelector('p')?.textContent.trim())};
    }
-   subject.value=old;subject.dispatchEvent(new Event('change'));
+   subject.value=old;search.value=oldQuery;subject.dispatchEvent(new Event('change'));
    return {out,unchanged:JSON.stringify(state)===before};
   });
   assert.deepEqual(supplement,{out:{bio:{cards:0,exercises:0,answers:true},math:{cards:2,exercises:4,answers:true},rus:{cards:14,exercises:28,answers:true}},unchanged:true});
   console.log('Supplemental codifier modules: 16 cards, 32 answers, progress unchanged PASS');
+  const supplementSearch=await page.evaluate(()=>{
+   const subject=$('mq74Subject'),search=$('mq75TopicSearch'),old=subject.value,oldQuery=search.value;
+   subject.value='math';search.value='матрицы';search.dispatchEvent(new Event('input'));
+   const filtered=[...$('mq74Lessons').querySelectorAll('[data-supplement-code]')].map(e=>e.dataset.supplementCode);
+   const found=mq75Find('матрицы','math').find(r=>r.meta==='Самопроверка · код 2.11');
+   search.value=oldQuery;subject.value=old;subject.dispatchEvent(new Event('change'));
+   return {filtered,found:!!found};
+  });
+  assert.deepEqual(supplementSearch,{filtered:['2.11'],found:true});
+  await page.evaluate(()=>mq75Topic('math','2.11'));
+  assert.equal(await page.locator('#mq75-topic-math-2-11').evaluate(el=>el.open),true);
+  console.log('Supplemental topic search and direct navigation PASS');
+  await page.evaluate(()=>{location.hash='account';showRoute(false);$('mqDevicePanel').open=true;});
+  await page.locator('#mqDeviceRun').click();
+  await page.locator('#mqDeviceReport').waitFor({state:'visible'});
+  const deviceReport=JSON.parse(await page.locator('#mqDeviceReport').textContent());
+  assert.equal(deviceReport.version,version);assert.equal(deviceReport.localStorage,'ok');assert.equal(deviceReport.cloudRoundTrip,'not-tested');
+  assert.deepEqual(Object.keys(deviceReport).sort(),['version','viewport','horizontalOverflow','secureContext','onlineIndicator','localStorage','serviceWorker','offlineCache','standalone','cloud','cloudRoundTrip'].sort());
+  assert.equal(await page.evaluate(()=>localStorage.getItem('mq-device-check-probe')),null);
+  console.log('Local device report, privacy allowlist and temporary probe cleanup PASS');
+
   const duplicateGuard=await page.evaluate(()=>Object.fromEntries(['bio','math','rus'].map(id=>{
    const pool=mq73Pool(id),keys=pool.map(q=>mq72Fingerprint(q.p));
    return [id,{duplicateCount:keys.length-new Set(keys).size,aliasRetained:[...mq73Aliases].filter(([a])=>plusByKey.get(a)?.id===id).every(([a,c])=>plusByKey.has(a)&&plusByKey.has(c)&&!pool.some(q=>q.key===a))}];
