@@ -1,7 +1,7 @@
 'use strict';
 const mqInsightTab=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 let mqInsightLast=Date.now(),mqInsightInteraction=0,mqInsightPanel=null,mqInsightPending=0,mqInsightDate=dateKey();
-const mqInsightSelector='#quiz,#studyAnswer,#plusPractice,#deepPractice,#wsGame,#journeyTopicPractice,#mq93Question,#organDrawing,#organParts,#mlCorePanel,#mq97SectionLab,#rlLab,#rlPractice';
+const mqInsightSelector='#quiz,#studyCard,#plusPractice,#deepPractice,#wsGame,#journeyTopicPractice,#mq93Question,#organDrawing,#organParts,#mlCorePanel,#mq97SectionLab,#rlTaskPanel,#rlEssayPanel,#bioCellPanel,#bioGenePanel,#bioFlowPanel,#bioReflexPanel,#bioEndocrinePanel,#bioEcologyPanel,#bioAboPanel,#mlParameterPanel,#mlGeometryPanel';
 function mqInsightVisible(el){return !!el&&el.isConnected&&el.getClientRects().length>0&&!el.closest('[hidden]')&&[...el.closest('section[data-page]')?.querySelectorAll('details:not([open])')||[]].every(d=>!d.contains(el)||d.querySelector('summary')?.contains(el));}
 function mqInsightFlush(sync=true){
  if(!mqInsightPending)return;
