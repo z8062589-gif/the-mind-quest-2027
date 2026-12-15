@@ -40,9 +40,9 @@ async function main(){
     if(!m.title||!m.intro||!m.base||!Array.isArray(m.parts)||m.parts.length<2){bad.push(id);continue;}
     for(const [i,p] of m.parts.entries())if(!p.name||!p.why||!p.d||!p.color||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>320||p.y<0||p.y>310)bad.push(id+':'+i);
    }
-   return {count,bad,added:[...Object.keys(mq83Models),...Object.keys(mq84Models)]};
+   return {count,bad,added:[...Object.keys(mq83Models),...Object.keys(mq84Models),...Object.keys(mq90A),...Object.keys(mq90P),...Object.keys(mq90Z)]};
   });
-  assert.deepEqual(atlas.count,{anatomy:28,botany:17,zoology:14,cell:25});assert.deepEqual(atlas.bad,[]);assert.equal(atlas.added.length,17);
+  assert.deepEqual(atlas.count,{anatomy:35,botany:25,zoology:25,cell:25});assert.deepEqual(atlas.bad,[]);assert.equal(atlas.added.length,43);
   await page.setViewportSize({width:375,height:900});
   for(const id of atlas.added){
    await page.evaluate(id=>{mq75OpenAtlas(id);},id);
@@ -55,6 +55,11 @@ async function main(){
    await page.locator('#organExplore').click();
   }
   console.log('Atlas descriptor/search/navigation/build checks PASS: '+JSON.stringify(atlas.count));
+  const genetics=await page.evaluate(()=>({count:mq90Genetics.length,all:mq90Genetics.every(q=>dpDeck.bio.includes(q)&&q.steps.length>=3&&q.prompt),unique:new Set(dpDeck.bio.map(q=>q.key)).size===dpDeck.bio.length}));
+  assert.deepEqual(genetics,{count:9,all:true,unique:true});
+  await page.evaluate(()=>{location.hash='academy';showRoute(false);openAcademy('practice');dpId='bio';dpKey=mq90Genetics[0].key;dpRender();$('deepPractice').open=true;});
+  assert.match(await page.locator('#dpPrompt').textContent(),/430 AaBb/);
+  console.log('Genetics registration and rendering PASS');
   await page.evaluate(()=>{location.hash='intelligence';});
   await page.waitForFunction(()=>!document.querySelector('#intelligence').hidden);
   // Exercise the real renderer and its existing CSS with synthetic actions.
