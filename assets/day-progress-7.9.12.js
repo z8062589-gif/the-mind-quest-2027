@@ -25,7 +25,7 @@ function mqWorldDraw(){
  const ss=mqWorldSession;if(!ss||ss.day!==day)return;
  const el=$('journeyTopicPractice'),attempted=mqWorldToday(ss.id),done=ss.keys.filter(k=>attempted.has(k)),solved=ss.keys.filter(k=>mqWorldSolved(ss.id,k)),key=ss.keys.find(k=>!ss.visited.has(k)&&(!attempted.has(k)||ss.force));
  if(!key){
-  el.hidden=false;el.replaceChildren(node('h3',ss.exact?'Разбор задания завершён':done.length===ss.keys.length?'Тема пройдена на сегодня':'Подборка завершена'),node('p','Проработано сегодня: '+done.length+'/'+ss.keys.length+' · решено: '+solved.length+' · без попытки: '+(ss.keys.length-done.length),'small'),node('p','Ошибки остаются в очереди закрепления; решать всё заново сегодня не нужно.','small'));
+  el.hidden=false;el.replaceChildren(node('h3',ss.exact?(done.length?'Разбор задания завершён':'Разбор закрыт без ответа'):done.length===ss.keys.length?'Тема пройдена на сегодня':'Подборка завершена'),node('p','Проработано сегодня: '+done.length+'/'+ss.keys.length+' · решено: '+solved.length+' · без попытки: '+(ss.keys.length-done.length),'small'),node('p','Ошибки остаются в очереди закрепления; решать всё заново сегодня не нужно.','small'));
   el.append(studyButton('К плану на сегодня',()=>mq75Route('home')),studyButton('К темам мира',()=>closeTopic()));
   if(!ss.exact)el.append(studyButton('Повторить тему ещё раз',()=>{ss.visited=new Set();ss.force=true;mqWorldDraw();}));
   renderJourney();return;
@@ -52,7 +52,7 @@ intelPlan=function(rows,queue,mode=modeToday()){
 };
 function mqDayRender(){
  const root=$('mqDayProgress');if(!root)return;
- const e=mqDayEvidence(),mode=modeToday(),done=state.dayFinished?.[day]===true,warm=subjects.reduce((n,u)=>n+dailyWarm(u.id).slice(0,3).filter(x=>state.warm?.[day]?.[x.key]||mqWorldSolved(u.id,mq98WarmCanonical(x.key))).length,0);
+ const e=mqDayEvidence(),mode=modeToday(),done=state.dayFinished?.[day]===true,warm=subjects.reduce((n,u)=>n+dailyWarm(u.id).slice(0,3).filter(x=>state.warm?.[day]?.[x.key]).length,0);
  root.replaceChildren(node('h4',done?'Учебный день завершён':mode==='rest'?'Сегодня день отдыха':'Что сделано сегодня'));
  root.append(node('p','Разминка: '+warm+'/9 · проработано разных заданий: '+e.today.size+' · решено: '+e.solved,'small'));
  for(const s of e.subjects)root.append(node('p',s.name+': '+s.attempted+' проработано, '+s.solved+' решено'+(s.marked?' · квест отмечен':''),'small'));
@@ -62,6 +62,7 @@ function mqDayRender(){
   if(!done&&mode!=='rest'&&!confirm('Завершить учебный день? Невыполненные повторения останутся в очереди.'))return;
   state.dayFinished??={};state.dayFinished[day]=!done;save();mqDayRender();intelHome();
  });root.append(button);
+ if(!done&&mode!=='rest'&&!mq76HomePlan.length){$('homeContinue').textContent='К итогам дня';$('homeContinue').onclick=()=>root.scrollIntoView({block:'center'});}
  if(done){$('homeContinue').textContent='День завершён · к отдыху';$('homeContinue').onclick=()=>mq75Route('grace');}
 }
 const mqDayOldHome=intelHome;
@@ -71,3 +72,28 @@ renderHome=function(){mqDayOldRenderHome();mqDayRender();};
 const mqDayOldIntelChanged=intelChanged;
 intelChanged=function(){mqDayOldIntelChanged();if(!$('character')?.hidden)mqDayRender();};
 mqDayRender();
+
+const mqDayOldQuiz=renderQuiz;
+renderQuiz=function(){
+ mqDayOldQuiz();
+ const set=dailyWarm(active),stamp=day,id=active;
+ $('nextq').textContent=qi===set.length-1?'Завершить подборку':qi===2&&set.length>3?'К бонусным заданиям (по желанию)':'Следующее задание';
+ $('nextq').onclick=()=>{
+  if(stamp!==day||id!==active){renderQuiz();return;}
+  if(qi<set.length-1){qi++;renderQuiz();return;}
+  const n=set.filter(x=>state.warm?.[day]?.[x.key]).length;
+  $('quiz').replaceChildren(node('h3','Подборка завершена'),node('p',subjects.find(u=>u.id===id).name+' · решено '+n+'/'+set.length+' заданий. Нерешённые задания можно открыть позже.','small'),studyButton('К плану на сегодня',()=>mq75Route('home')),studyButton('Повторить подборку',()=>{qi=0;renderQuiz();}));
+  $('feedback').textContent='';$('nextq').classList.add('hidden');
+ };
+};
+const mqDayOldJourney=renderJourney;
+renderJourney=function(){
+ mqDayOldJourney();
+ const attempted=mqWorldToday(journeyRegion);
+ const topics=journeyTopics(journeyRegion);
+ [...$('journeyTopics').children].forEach((b,i)=>{
+  const qs=topics[i]?.[1]||[],keys=[...new Set(qs.map(x=>mq98WarmCanonical(x.key)))],n=keys.filter(k=>attempted.has(k)).length;
+  b.append(node('span',n===keys.length&&n?'Сегодня пройдено: '+n+'/'+keys.length:'Сегодня: '+n+'/'+keys.length+' проработано','small'));
+ });
+};
+renderJourney();renderQuiz();
