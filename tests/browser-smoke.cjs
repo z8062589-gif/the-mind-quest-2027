@@ -60,6 +60,26 @@ async function main(){
   await page.evaluate(()=>{location.hash='academy';showRoute(false);openAcademy('practice');dpId='bio';dpKey=mq90Genetics[0].key;dpRender();$('deepPractice').open=true;});
   assert.match(await page.locator('#dpPrompt').textContent(),/430 AaBb/);
   console.log('Genetics registration and rendering PASS');
+  const paperInfo=await page.evaluate(()=>({count:Object.keys(mq80Papers).length,variants:Object.fromEntries(['bio-B','bio-C','rus-B','rus-C'].map(k=>[k,[mq80Papers[k].short.length,mq80Papers[k].deep.length]])),math:mq92Math.every(x=>dpDeck.math.includes(x)),reading:[...plusByKey.keys()].filter(k=>k.startsWith('mq92-reading-')).length,essays:mq92EssaySources.every(x=>rlEssays.some(y=>y.title===x.title))}));
+  assert.deepEqual(paperInfo,{count:9,variants:{'bio-B':[21,7],'bio-C':[21,7],'rus-B':[26,1],'rus-C':[26,1]},math:true,reading:8,essays:true});
+  for(const id of ['bio','rus'])for(const v of ['B','C']){
+   const key=id+'-'+v;
+   const result=await page.evaluate(key=>{mq80Go(key,1);const p=mq80Papers[key],root=$(p.root);return {active:root.dataset.authorPaper,fields:root.querySelectorAll('input,textarea').length,source:p.texts?root.textContent.includes(p.texts[1]):true,selector:$('mq92Variant-'+p.id).value}},key);
+   assert.equal(result.active,key);assert.equal(result.fields,id==='bio'?28:27);assert.equal(result.selector,v);assert.ok(result.source);
+   const answer=await page.evaluate(key=>mq80Papers[key].short[0][1].split(';')[0],key);
+   await page.locator('#mq80-'+key+'-1 input').fill(answer);
+   assert.equal(await page.evaluate(key=>mq80AnswerValue(key,1),key),answer);
+   await page.evaluate(key=>{mq80Check(key)},key);
+   assert.equal(await page.evaluate(key=>mq80Latest().get(key+':1')?.result,key),'ok');
+  }
+  await page.evaluate(()=>{mq80Go('rus-B',1);});
+  assert.equal(await page.locator('#mq80-rus-B-1 input').inputValue(),'но');
+  await page.evaluate(()=>{$('mq92Variant-rus').value='C';$('mq92Variant-rus').dispatchEvent(new Event('change'));});
+  assert.equal(await page.locator('#mq80-rus-C-1 input').inputValue(),'иначе');
+  const grading=await page.evaluate(()=>({unordered:plusAnswerOk(plusByKey.get('mq92-reading-B-23'),'531'),ordered:!mq80Compare('rus-B',26,'01'),distinct:mq80AnswerValue('rus-B',1)!==mq80AnswerValue('rus-C',1)}));
+  assert.deepEqual(grading,{unordered:true,ordered:true,distinct:true});
+  console.log('Four new papers, independent reading texts, saved drafts and checking PASS');
+
   await page.evaluate(()=>{location.hash='intelligence';});
   await page.waitForFunction(()=>!document.querySelector('#intelligence').hidden);
   // Exercise the real renderer and its existing CSS with synthetic actions.
