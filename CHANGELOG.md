@@ -1,8 +1,8 @@
 # 7.7.7 · Content depth
 
 - Ten additional modules (29 total), 40 explanatory paragraphs, 30 short and six developed exercises (188 and 76 records total). New original reading passage and integrated practice. 61 atlas models unchanged. Content codes verified against selected 2027 codifier tables; partial coverage only, not official KIM. Developed probability exercise is a study solution, not an official second-part question.
-- 316 targeted data/answer assertions passed: all 158 previous short and 70 developed records unchanged, new keys/answers and diagnostic selections, no new exact normalized short-prompt duplicates, saved-progress fixture unchanged. New mathematical/biological derivations checked during authoring. Full independent subject review not performed.
-- All 25 external scripts in cache manifest, new JS, inline script and SW syntax checked. No changes to existing design, navigation, storage or account code. Live browser/device/account and offline tests remain pending.
+- 316 targeted data/answer assertions and 28 independent numerical/combinatorial checks passed: all 158 previous short and 70 developed records unchanged, new keys/answers and diagnostic selections, no new exact normalized short-prompt duplicates, saved-progress fixture unchanged. New mathematical/biological derivations checked during authoring and independently recalculated, including all 792 seven-element subsets in the pigeonhole proof. Full independent subject review not performed.
+- All 25 external scripts in cache manifest, new JS, inline script and SW syntax checked; combined syntax check across all external files was blocked by the connector call limit. No changes to existing design, navigation, storage or account code. Live browser/device/account and offline tests remain pending.
 
 # 7.7.6 · Personal study compass
 
