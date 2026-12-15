@@ -307,8 +307,16 @@ async function main(){
    assert.equal(await A.evaluate(()=>state.authorPaperDrafts['bio-A']['2']),'offline A');
    assert.equal(remote.payload.authorPaperDrafts['bio-A']['2'],undefined);
    await B.evaluate(async()=>{state.authorPaperDrafts['bio-A']['3']='B online';await cloudSync(true);});
-   await ca.setOffline(false);await A.evaluate(async()=>{await cloudSync(true);});
+   await ca.setOffline(false);
+   // The online event may already have started cloudSync. Wait for the actual
+   // commit and its local merge, not just for a second invocation to return.
+   await A.waitForFunction(()=>navigator.onLine&&!cloudBusy);
+   await A.evaluate(async()=>{await cloudSync(true);});
+   await A.waitForFunction(()=>!cloudBusy&&cloudReady&&state.authorPaperDrafts?.['bio-A']?.['3']==='B online');
+   assert.equal(remote.payload.authorPaperDrafts['bio-A']['2'],'offline A');
+   await B.waitForFunction(()=>!cloudBusy);
    await B.evaluate(async()=>{await cloudSync(true);});
+   await B.waitForFunction(()=>!cloudBusy&&state.authorPaperDrafts?.['bio-A']?.['2']==='offline A');
    assert.equal(await B.evaluate(()=>state.authorPaperDrafts['bio-A']['2']),'offline A');
    assert.equal(await A.evaluate(()=>state.authorPaperDrafts['bio-A']['3']),'B online');
    // Inject a server-side revision race during PATCH; client retries rather than overwriting.
@@ -317,8 +325,15 @@ async function main(){
    assert.ok(casMisses>=1);assert.equal(remote.payload.authorPaperDrafts['bio-A']['4'],'racing device');assert.equal(remote.payload.authorPaperDrafts['bio-A']['5'],'A retry');
    await B.evaluate(async()=>{await cloudSync(true);});
    // Conflict on same answer must retain both copies in local conflict backup.
+   await B.waitForFunction(()=>!cloudBusy);
+   await cb.setOffline(true);
+   await B.evaluate(()=>{state.authorPaperDrafts['bio-A']['1']='B conflict';save(false);});
    await A.evaluate(async()=>{state.authorPaperDrafts['bio-A']['1']='A conflict';await cloudSync(true);});
-   await B.evaluate(async()=>{state.authorPaperDrafts['bio-A']['1']='B conflict';await cloudSync(true);});
+   assert.equal(remote.payload.authorPaperDrafts['bio-A']['1'],'A conflict');
+   await cb.setOffline(false);
+   await B.waitForFunction(()=>navigator.onLine&&!cloudBusy);
+   await B.evaluate(async()=>{await cloudSync(true);});
+   await B.waitForFunction(()=>!cloudBusy&&cloudReady&&!!localStorage.getItem('mind-quest-sasha-v1-cloud-conflict'));
    assert.equal(remote.payload.authorPaperDrafts['bio-A']['1'],'B conflict');
    const conflict=await B.evaluate(()=>JSON.parse(localStorage.getItem('mind-quest-sasha-v1-cloud-conflict')));
    assert.equal(conflict.local.authorPaperDrafts['bio-A']['1'],'B conflict');assert.equal(conflict.remote.authorPaperDrafts['bio-A']['1'],'A conflict');
