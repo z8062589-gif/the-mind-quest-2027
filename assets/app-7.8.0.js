@@ -34,6 +34,10 @@ modes.deep={mins:'25–30 минут',tasks:['Разбери тему, реши 
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{state.modes[day]=b.dataset.mode;save();renderQuests();renderHome()});let active='bio',qi=0;
 function legacyWarmBank(id){return [...quizzes[id].map((q,i)=>({kind:'choice',key:id+':'+i,q})),...curriculum[id].map((q,i)=>({kind:'short',key:'warm:'+id+':'+i,q,i})).filter(x=>x.q[2]!=='~')];}
 function extraWarmBank(id){return ['choice','short'].flatMap(kind=>extraWarm[id][kind].map((q,i)=>({kind,key:'warm-extra:'+id+':'+kind+':'+i,q})));}
+// Confirmed equivalent same-format exercises; old IDs and frozen daily plans are retained.
+const mq98WarmAliases=new Map([["academy51:bio:89","academy51:bio:13"],["academy51:bio:58","academy51:bio:39"],["academy51:bio:62","academy51:bio:38"],["academy51:bio:84","academy51:bio:54"],["academy51:bio:82","academy51:bio:47"],["academy51:bio:81","academy51:bio:46"],["warm-extra:math:short:2","warm:math:3"]]);
+const mq98WarmCanonical=k=>mq98WarmAliases.get(k)||k;
+const mq98WarmPool=id=>warmBank(id).filter(x=>!mq98WarmAliases.has(x.key));
 const warmBankCache={};function warmBank(id){return warmBankCache[id]??=(legacyWarmBank(id).concat(extraWarmBank(id),academyExtra[id].map((x,i)=>({...x,key:'academy51:'+id+':'+i}))));}
 function legacyDailyWarm(id,d){const bank=legacyWarmBank(id),n=Math.floor(Date.parse(d+'T00:00:00Z')/86400000);
   if(d<'2026-12-14')return Array.from({length:3},(_,i)=>bank[((n*3+i)%bank.length+bank.length)%bank.length]);
@@ -73,9 +77,9 @@ function warmTopic(id,x){
 }
 const emptyWarmEvents={};let warmIndexSource=null,warmIndex=new Map(),warmHistoryCache=new Map();
 function warmEvents(){return state.warmAttempts&&typeof state.warmAttempts==='object'&&!Array.isArray(state.warmAttempts)?state.warmAttempts:emptyWarmEvents;}
-function ensureWarmIndex(){const source=warmEvents();if(source===warmIndexSource)return;warmIndexSource=source;warmIndex=new Map();warmHistoryCache=new Map();for(const e of Object.values(source)){if(!e||!['bio','math','rus'].includes(e.subject)||typeof e.question!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(e.day)||!['wrong','hint','ok'].includes(e.result))continue;const k=e.subject+'|'+e.question;let days=warmIndex.get(k);if(!days){days=new Map();warmIndex.set(k,days);}let g=days.get(e.day);if(!g){g={wrong:0,hint:0,ok:0};days.set(e.day,g);}g[e.result]++;}}
+function ensureWarmIndex(){const source=warmEvents();if(source===warmIndexSource)return;warmIndexSource=source;warmIndex=new Map();warmHistoryCache=new Map();for(const e of Object.values(source)){if(!e||!['bio','math','rus'].includes(e.subject)||typeof e.question!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(e.day)||!['wrong','hint','ok'].includes(e.result))continue;const k=e.subject+'|'+mq98WarmCanonical(e.question);let days=warmIndex.get(k);if(!days){days=new Map();warmIndex.set(k,days);}let g=days.get(e.day);if(!g){g={wrong:0,hint:0,ok:0};days.set(e.day,g);}g[e.result]++;}}
 function warmHistory(id,x,cutoff){
- ensureWarmIndex();const key=id+'|'+x.key,cacheKey=key+'|'+cutoff;if(warmHistoryCache.has(cacheKey))return warmHistoryCache.get(cacheKey);const grouped=warmIndex.get(key)||new Map();
+ ensureWarmIndex();const key=id+'|'+mq98WarmCanonical(x.key),cacheKey=key+'|'+cutoff;if(warmHistoryCache.has(cacheKey))return warmHistoryCache.get(cacheKey);const grouped=warmIndex.get(key)||new Map();
  const dates=[...grouped.keys()].filter(d=>d<cutoff).sort();let active=false,stage=-1,due=null,last=null,errors=0,hints=0,clean=0;
  for(const d of dates){const g=grouped.get(d);errors+=g.wrong;hints+=g.hint;last=d;
   if(g.wrong||g.hint){active=true;stage=-1;due=plusDays(d,1);}
@@ -91,7 +95,7 @@ function warmReview(id,x,d){
  return {x,h,academyDue,ownDue,due:ownDue?h.due:academyDue?academy.due:null};
 }
 function adaptiveCandidates(id,d){
- return warmBank(id).map(x=>warmReview(id,x,d)).filter(v=>v.ownDue||v.academyDue).sort((a,b)=>a.due.localeCompare(b.due)||Number(b.ownDue)-Number(a.ownDue)||(b.h.errors+b.h.hints)-(a.h.errors+a.h.hints)||a.x.key.localeCompare(b.x.key));
+ return mq98WarmPool(id).map(x=>warmReview(id,x,d)).filter(v=>v.ownDue||v.academyDue).sort((a,b)=>a.due.localeCompare(b.due)||Number(b.ownDue)-Number(a.ownDue)||(b.h.errors+b.h.hints)-(a.h.errors+a.h.hints)||a.x.key.localeCompare(b.x.key));
 }
 function dailyWarm(id,d=day){
  const base=baseDailyWarm(id,d);
@@ -100,7 +104,16 @@ function dailyWarm(id,d=day){
  if(saved&&Array.isArray(saved.keys)&&saved.keys.length===5&&new Set(saved.keys).size===5){
   const found=saved.keys.map(k=>bank.find(x=>x.key===k));if(found.every(Boolean))return found;
  }
- const candidates=adaptiveCandidates(id,d),out=base.slice(),used=new Set(out.map(x=>x.key));
+ const candidates=adaptiveCandidates(id,d),out=base.slice(),used=new Set();
+ if(d>='2026-12-16'){
+  const pool=mq98WarmPool(id);
+  for(let i=0;i<out.length;i++){
+   const current=out[i],canonical=mq98WarmCanonical(current.key);
+   const picked=pool.find(x=>x.key===canonical&&!used.has(x.key)&&x.kind===current.kind)||pool.find(x=>x.kind===current.kind&&!used.has(x.key));
+   if(picked)out[i]=picked;
+   used.add(out[i].key);
+  }
+ }else for(const x of out)used.add(x.key);
  const scores=d>=academyStart?topicScores(id,d):new Map();
  // Keep two rotating exercises and use up to three slots for due reviews.
  for(const i of [2,3,4]){
@@ -129,7 +142,7 @@ function renderWarmReview(){
  const el=$('warmReview');if(!el)return;
  const events=Object.values(warmEvents()).filter(e=>e&&['wrong','hint','ok'].includes(e.result));
  const wrong=events.filter(e=>e.result==='wrong').length,hints=events.filter(e=>e.result==='hint').length;
- const activeRows=subjects.flatMap(s=>warmBank(s.id).map(x=>({s,x,h:warmHistory(s.id,x,plusDays(day,1))})).filter(v=>v.h.active));
+ const activeRows=subjects.flatMap(s=>mq98WarmPool(s.id).map(x=>({s,x,h:warmHistory(s.id,x,plusDays(day,1))})).filter(v=>v.h.active));
  const due=subjects.flatMap(s=>adaptiveCandidates(s.id,day).map(v=>({s,...v})));
  el.replaceChildren(node('p','Неверные попытки: '+wrong+' · Открытия ответов: '+hints+' · В очереди повторения: '+activeRows.length,'small'));
  if(!wrong&&!hints&&!due.length){el.append(node('p','Пока нет данных о трудностях. Решай задания в своём темпе — программа начнёт подстраиваться после первых ошибок.','small'));return;}
@@ -200,7 +213,7 @@ function topicScores(id,d){
  return out;
 }
 function relatedExercise(id,d,kind,used,scores){
- const pool=warmBank(id).filter(x=>x.kind===kind&&!used.has(x.key)&&scores.has(canonicalTopic(id,x)));
+ const pool=mq98WarmPool(id).filter(x=>x.kind===kind&&!used.has(x.key)&&scores.has(canonicalTopic(id,x)));
  const last=x=>warmHistory(id,x,d).last||'';
  pool.sort((a,b)=>(scores.get(canonicalTopic(id,b))-scores.get(canonicalTopic(id,a)))||Number(!!state.answered[a.key])-Number(!!state.answered[b.key])||last(a).localeCompare(last(b))||exerciseLevel(a)-exerciseLevel(b)||a.key.localeCompare(b.key));
  return pool[0];
