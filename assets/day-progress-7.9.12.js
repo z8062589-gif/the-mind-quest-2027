@@ -5,7 +5,7 @@ function mqDayEvidence(){
  const events=intelEvents(),prior=new Set(),today=new Map(),days=state.days?.[day]||{};
  for(const e of events){const k=mqDayEventKey(e);if(e.day<day&&['wrong','hint'].includes(e.result))prior.add(k);if(e.day===day){const g=today.get(k)||{id:e.id,ok:false,bad:false};if(e.result==='ok')g.ok=true;else g.bad=true;today.set(k,g);}}
  const reviews=[...today].filter(([k])=>prior.has(k));
- return {today,prior,reviewed:reviews.length,clean:reviews.filter(([,g])=>g.ok&&!g.bad).length,solved:[...today.values()].filter(g=>g.ok).length,subjects:subjects.map(u=>({id:u.id,name:u.name,attempted:[...today.values()].filter(g=>g.id===u.id).length,solved:[...today.values()].filter(g=>g.id===u.id&&g.ok).length,marked:days[u.id]===true})),manual:days.reflection===true};
+ return {today,prior,reviewed:reviews.length,clean:reviews.filter(([,g])=>g.ok&&!g.bad).length,sameDay:[...today.values()].filter(g=>g.ok&&g.bad).length,solved:[...today.values()].filter(g=>g.ok).length,subjects:subjects.map(u=>({id:u.id,name:u.name,attempted:[...today.values()].filter(g=>g.id===u.id).length,solved:[...today.values()].filter(g=>g.id===u.id&&g.ok).length,marked:days[u.id]===true})),manual:days.reflection===true};
 }
 function mqDayCompleteAction(a,evidence){
  if(!a)return false;
@@ -57,7 +57,15 @@ function mqDayRender(){
  root.append(node('p','Разминка: '+warm+'/9 · проработано разных заданий: '+e.today.size+' · решено: '+e.solved,'small'));
  for(const s of e.subjects)root.append(node('p',s.name+': '+s.attempted+' проработано, '+s.solved+' решено'+(s.marked?' · квест отмечен':''),'small'));
  root.append(node('p','Работа над прежними ошибками: '+e.reviewed+' заданий · самостоятельно закреплено: '+e.clean+' · '+(e.manual?'разбор отмечен вручную':'ручной разбор не отмечен'),'small'));
- const link=node('a','Отметить выполненные квесты и разбор ошибок →');link.href='#quests';root.append(link);
+ root.append(node('p','Верные ответы и попытки в один день после ошибки/подсказки: '+e.sameDay+' (не считаются чистым повторением).','small'));
+ if(mode!=='rest'){
+  const marks=node('div',undefined,'mq-day-marks');
+  const current=state.days?.[day]||{};
+  for(const [id,title] of [...subjects.map(u=>[u.id,u.name+' · занятие выполнено']),['reflection','Разбор ошибок выполнен']]){
+   const label=node('label',undefined,'quest'),c=node('input');c.type='checkbox';c.checked=current[id]===true;label.append(c,node('span',title));c.onchange=()=>{state.days[day]??={};state.days[day][id]=c.checked;save();renderQuests();renderStats();};marks.append(label);
+  }root.append(marks);
+ }
+ const link=node('a','Подробный список квестов →');link.href='#quests';root.append(link);
  const button=studyButton(done?'Вернуться к плану':mode==='rest'?'Отметить день отдыха завершённым':'Завершить учебный день',()=>{
   if(!done&&mode!=='rest'&&!confirm('Завершить учебный день? Невыполненные повторения останутся в очереди.'))return;
   state.dayFinished??={};state.dayFinished[day]=!done;save();mqDayRender();intelHome();
@@ -70,7 +78,7 @@ intelHome=function(){mqDayOldHome();mqDayRender();};
 const mqDayOldRenderHome=renderHome;
 renderHome=function(){mqDayOldRenderHome();mqDayRender();};
 const mqDayOldIntelChanged=intelChanged;
-intelChanged=function(){mqDayOldIntelChanged();if(!$('character')?.hidden)mqDayRender();};
+intelChanged=function(){mqDayOldIntelChanged();if(['','#home','#character'].includes(location.hash))mqDayRender();};
 mqDayRender();
 
 const mqDayOldQuiz=renderQuiz;
