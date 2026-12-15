@@ -661,11 +661,11 @@ async function main(){
    const history=await B.evaluate(()=>{
     const k=key+'-cloud-conflict',old=readLocal(k);
     keepConflict({sample:1},{sample:2},['sample']);
-    const previous=readLocal(k+'-previous'),latest=readLocal(k);
+    const previous=mq30ConflictRead(true),latest=readLocal(k);
     const original=Storage.prototype.setItem;let rejected=false;
     try{Storage.prototype.setItem=function(name,value){if(name===k)throw Error('synthetic quota');return original.call(this,name,value);};try{keepConflict({sample:3},{sample:4},['sample']);}catch{rejected=true;}}
     finally{Storage.prototype.setItem=original;}
-    return {previous:sameData(previous,old),latest:latest.local.sample===1,rejected,retained:readLocal(k).local.sample===1};
+    return {previous:sameData(previous,mq30ConflictPair(old)),latest:latest.local.sample===1,rejected,retained:sameData(readLocal(k),latest)&&sameData(mq30ConflictRead(true),previous)};
    });
    assert.deepEqual(history,{previous:true,latest:true,rejected:true,retained:true});
    const logout=await B.evaluate(async()=>{

@@ -93,8 +93,14 @@ check('diagnostic latest attempt, review removal, old history retained',()=>{
 });
 check('cloud merge preserves independent exams and finished answer snapshot',()=>{
  const a=exam.mq93Create('bio-B',examPaper,1000,1,[]),b=JSON.parse(JSON.stringify(a)),c=JSON.parse(JSON.stringify(a));exam.mq93Write(b,1,'135',1200);exam.mq93Close(b,1500);exam.mq93Write(c,2,'12',1300);
- const out=merge({authorExamAttempts:{x:a}},{authorExamAttempts:{x:b}},{authorExamAttempts:{x:c,y:c}},[],[]);
+ const conflicts=[],out=merge({authorExamAttempts:{x:a}},{authorExamAttempts:{x:b}},{authorExamAttempts:{x:c,y:c}},[],conflicts);
+ assert.deepEqual(conflicts,['authorExamAttempts.x']);
  assert.equal(out.authorExamAttempts.x.finished,1500);assert.equal(out.authorExamAttempts.x.answers[1],'135');assert.equal(out.authorExamAttempts.x.answers[2],undefined);assert.ok(out.authorExamAttempts.y);
+});
+check('conflicting finished official attempts choose deterministically and retain conflict path',()=>{
+ const b={start:1,answers:{1:'base'}},l={start:1,finished:2,answers:{1:'left'}},r={start:1,finished:2,answers:{1:'right'}},wrap=x=>({finalTrials:{attempt:x}}),c=[],d=[];
+ assert.equal(json(merge(wrap(b),wrap(l),wrap(r),[],c)),json(merge(wrap(b),wrap(r),wrap(l),[],d)));
+ assert.deepEqual(c,['finalTrials.attempt']);assert.deepEqual(d,c);
 });
 const adapt=vm.runInNewContext(read('assets/adaptive-core-7.9.5.js')+'\n;({mq95Date,mq95Day,mq95Review,mq95DiagnosticKeys,mq95Level,mq95Choose,mq95CalendarDay})');
 const de=(key,day,result)=>({key,day,result});
