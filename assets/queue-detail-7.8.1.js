@@ -46,6 +46,14 @@ if(typeof intelRouteRow==='function'&&typeof intelQueue==='function'){
   if(detail)el.firstElementChild.append(node('p',detail,'small mq81-queue-detail'));
   return el;
  };
+
+ // A confirmed backup restore replaces the state object. Refresh the newer views too.
+ const importField=$('import'),mq81Restore=importField?.onchange;
+ if(typeof mq81Restore==='function')importField.onchange=async function(event){
+  const before=state;
+  await mq81Restore.call(this,event);
+  if(state!==before)refreshAfterCloud();
+ };
  if(['','#home','#character'].includes(location.hash))intelHome();
  if(location.hash==='#intelligence')intelRender();
 }
