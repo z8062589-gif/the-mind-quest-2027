@@ -173,4 +173,13 @@ check('exact cube sections, scale, coplanarity and degenerate points',()=>{
  // All non-collinear triples from vertices and midpoints yield a section polygon.
  for(let i=0;i<20;i++)for(let j=i+1;j<20;j++)for(let k=j+1;k<20;k++){const r=section.mq97Section([i,j,k].map(x=>section.mq97Points[x].p),1);if(r)assert.ok(r.vertices.length>=3&&r.vertices.length<=6&&r.area>0&&Number.isFinite(r.perimeter));}
 });
+check('concurrent essay rubrics remain atomic, with a recorded conflict',()=>{
+ const b={words:160,eligible:true,values:[1,1,1]},l={words:150,eligible:true,values:[1,2,1]},r={words:170,eligible:false,values:[0,0,0]};
+ for(const [key,wrap] of [['authorExamScores.x.27',v=>({authorExamScores:{x:{27:v}}})],['rusLabDrafts.1.rubric97',v=>({rusLabDrafts:{1:{rubric97:v}}})]]){
+  const c=[],out=merge(wrap(b),wrap(l),wrap(r),[],c);assert.equal(json(out),json(wrap(l)));assert.deepEqual(c,[key]);
+ }
+});
+check('partial score for author biology correspondence number 18',()=>{
+ const q=['Соотнеси взаимодействия','2143','Объяснение'];assert.equal(rubric.mq97Short('bio',18,q,'2144',false).score,1);
+});
 console.log('Passed '+passed+' regression groups. Structure checks do not prove subject accuracy.');
