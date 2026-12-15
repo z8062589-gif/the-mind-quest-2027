@@ -41,11 +41,20 @@ async function main(){
   assert.equal(await page.locator('#mqRelicLevels .mq-relic-card').count(),12);
   assert.equal(await page.locator('#mqRelicQuests .mq-level-quest').count(),10);
   const oldXp=await page.evaluate(()=>total());
-  await page.locator('#mqRelicLevels .mq-relic-card').first().getByRole('button',{name:'Забрать артефакт'}).click();
+  await page.locator('#mqRelicLevels .mq-relic-tile-button').first().click();
+  await page.locator('#mqRelicDetail').getByRole('button',{name:'Забрать артефакт'}).click();
   assert.equal(await page.evaluate(()=>state.relics.earned.ember),true);
-  await page.locator('#mqRelicLevels .mq-relic-card').first().getByRole('button',{name:'Носить титул'}).click();
+  await page.locator('#mqRelicDetail').getByRole('button',{name:'Носить титул'}).click();
   assert.match(await page.locator('#mqRelicTitle').textContent(),/Носитель искры/);
   assert.equal(await page.evaluate(()=>total()),oldXp);
+  await page.locator('#mqRelicFilter').selectOption('owned');
+  assert.equal(await page.locator('#mqRelicLevels .mq-relic-card').count(),1);
+  await page.locator('#mqRelicFilter').selectOption('all');
+  await page.locator('[data-relic-tab="quests"]').click();
+  assert.ok(await page.locator('#mqRelicLevels').isHidden());
+  assert.ok(await page.locator('#mqRelicQuests').isVisible());
+  await page.locator('[data-relic-tab="levels"]').click();
+
   await page.evaluate(()=>{mq75Route('journey');openTopic('bio','Ботаника и зоология');});
   const result=await page.evaluate(()=>{
    const ss=mqWorldSession,seen=[];if(!ss||!ss.keys.length)throw Error('Missing botany topic');
@@ -79,6 +88,29 @@ async function main(){
   assert.equal(await page.locator('#mqRelicLevels .mq-relic-card').count(),12);
   await page.locator('#homeCharacterDetails > summary').click();
   console.log('World artifacts shortcut to new collection PASS');
+  const errorProgress=await page.evaluate(()=>{
+   const origin='2026-10-01',events=[{day:origin,result:'wrong'},{day:origin,result:'ok'}],out=[];
+   out.push(mqErrorProgress(events,origin));
+   let date=origin;
+   for(const n of [1,3,7,14,30]){date=mq95Day(date,n);events.push({day:date,result:'ok'});out.push(mqErrorProgress(events,date));}
+   events.push({day:mq95Day(date,1),result:'hint'});out.push(mqErrorProgress(events,mq95Day(date,1)));return out;
+  });
+  assert.equal(errorProgress[0].stage,0);assert.equal(errorProgress[0].corrected,true);
+  assert.deepEqual(errorProgress.slice(1,6).map(x=>x.stage),[1,2,3,4,5]);
+  assert.equal(errorProgress[5].status,'mastered');assert.equal(errorProgress[6].stage,0);
+  const oldErrorState=await page.evaluate(()=>JSON.stringify(state));
+  await page.evaluate(()=>{
+   const q=mq98WarmPool('bio')[0];state.warmAttempts??={};state.warmAttempts['mq-test-error']={subject:'bio',question:q.key,day:mq95Day(day,-1),result:'wrong'};warmIndexSource=null;mqErrorRender();
+  });
+  await page.locator('#mqErrorHomeOpen').click();
+  assert.equal(await page.evaluate(()=>location.hash),'#intelligence');
+  assert.ok(await page.locator('#mqErrorRows .mq-error-row').count()>0);
+  assert.match(await page.locator('#mqErrorRows').textContent(),/0\/5 чистых повторений/);
+  await page.locator('[data-error-filter="mastered"]').click();
+  await page.locator('[data-error-filter="due"]').click();
+  await page.evaluate(raw=>{state=JSON.parse(raw);warmIndexSource=null;save(false);refreshAfterCloud();},oldErrorState);
+  console.log('Compact relic filters and error journal stages, reset and navigation PASS');
+
 
 
 
