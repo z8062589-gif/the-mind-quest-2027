@@ -18,6 +18,10 @@ async function main(){
   await page.waitForFunction(()=>typeof mq81Detail==='function'&&typeof mq80Refresh==='function');
   const version=await page.locator('#appVersion').textContent();
   console.log('Release',version);
+  const baseline=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domReadyMs:Math.round(n.domContentLoadedEventEnd),responseEndMs:Math.round(n.responseEnd),resources:performance.getEntriesByType('resource').length};});
+  const cachedAssets=JSON.parse(fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const ASSETS=(\[[^\n]+\])\.map/)[1]);
+  console.log('Local synthetic load metrics:',JSON.stringify({...baseline,assetBytes:cachedAssets.reduce((a,p)=>a+fs.statSync(path.join(root,p)).size,0),assets:cachedAssets.length}));
+
   const routes=['home','study','journey','intelligence','more','academy','boss','workshop-general','workshop-bio','workshop-math','workshop-rus','final','quests','admission','codex','grace','letters','account'];
   const layout=[];
   for(const width of [320,375,480,768,1000,1440]){
@@ -55,6 +59,41 @@ async function main(){
    await page.locator('#organExplore').click();
   }
   console.log('Atlas descriptor/search/navigation/build checks PASS: '+JSON.stringify(atlas.count));
+  // Inventory all loaded banks, not just recently added modules; structural coverage is not expert validation.
+  const inventory=await page.evaluate(()=>{
+   const out={},duplicates=[];
+   for(const id of ['bio','math','rus']){
+    const warm=warmBank(id),plus=plusDeck[id],deep=dpDeck[id];
+    out[id]={warm:warm.length,canonicalWarm:mq98WarmPool(id).length,plus:plus.length,canonicalPlus:mq73Pool(id).length,deep:deep.length,papers:Object.entries(mq80Papers).filter(([,p])=>p.id===id).map(([k,p])=>[k,p.short.length,p.deep.length]),modules:mq74Lessons.filter(x=>x.id===id).length};
+    const groups=new Map();
+    for(const q of plus){const key=mq72Fingerprint(q.p);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(q.key);}
+    for(const group of groups.values())if(group.length>1)duplicates.push({id,keys:group});
+    if(new Set(plus.map(q=>q.key)).size!==plus.length||new Set(deep.map(q=>q.key)).size!==deep.length)throw Error('Repeated stable key: '+id);
+    if(plus.some(q=>!q.p||!q.ans||!q.ex)||deep.some(q=>!q.prompt||!Array.isArray(q.steps)||!q.steps.length))throw Error('Missing learning fields: '+id);
+   }
+   return {out,duplicates};
+  });console.log('Full bank inventory:',JSON.stringify(inventory));
+  const atlasGeometry=await page.evaluate(()=>{
+   const original=organId,mode=organMode,miss=[],overlap=[];let total=0;
+   for(const [id,m] of Object.entries(organModels)){
+    organId=id;organStart('explore');const svg=$('organDrawing').querySelector('svg'),paths=[...svg.children].filter(e=>e.tagName.toLowerCase()==='path').slice(-m.parts.length);
+    for(const [i,p] of m.parts.entries()){
+     total++;if(!paths[i]?.isPointInFill(new DOMPoint(p.x,p.y)))miss.push(id+':'+i);
+     for(let j=i+1;j<m.parts.length;j++)if(Math.hypot(p.x-m.parts[j].x,p.y-m.parts[j].y)<22)overlap.push(id+':'+i+'/'+j);
+    }
+   }
+   organId=original;organStart(mode);
+   return {total,models:Object.keys(organModels).length,markerOutsideFill:miss,overlap};
+  });assert.equal(atlasGeometry.models,110);
+  console.log('Atlas marker geometry candidates (manual review needed):',JSON.stringify(atlasGeometry));
+  const aliasAudit=await page.evaluate(()=>{
+   const aliases=[...mq98WarmAliases],bad=[];
+   for(const [alias,canonical] of aliases){const id=alias.split(':')[1];if(!warmBank(id).some(x=>x.key===alias)||!mq98WarmPool(id).some(x=>x.key===canonical)||mq98WarmPool(id).some(x=>x.key===alias))bad.push(alias);}
+   for(const id of ['bio','math','rus'])for(let i=0;i<180;i++){const d=mq95Day('2026-12-16',i);if(state.warmPlans?.[d]?.[id])continue;const q=dailyWarm(id,d);if(q.length!==5||new Set(q.map(x=>mq98WarmCanonical(x.key))).size!==5||q.some(x=>mq98WarmAliases.has(x.key)))bad.push(id+':'+d);}
+   return {count:aliases.length,bad};
+  });assert.deepEqual(aliasAudit,{count:7,bad:[]});
+  console.log('Warmup aliases and 540 future daily plans PASS');
+
   const genetics=await page.evaluate(()=>({count:mq90Genetics.length,all:mq90Genetics.every(q=>dpDeck.bio.includes(q)&&q.steps.length>=3&&q.prompt),unique:new Set(dpDeck.bio.map(q=>q.key)).size===dpDeck.bio.length}));
   assert.deepEqual(genetics,{count:9,all:true,unique:true});
   await page.evaluate(()=>{location.hash='academy';showRoute(false);openAcademy('practice');dpId='bio';dpKey=mq90Genetics[0].key;dpRender();$('deepPractice').open=true;});
