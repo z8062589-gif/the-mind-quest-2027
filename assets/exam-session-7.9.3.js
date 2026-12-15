@@ -59,7 +59,7 @@ function mq93ArchiveRender(){
  for(const [id,s] of entries){
   const rs=mq93Results(s,state.authorExamMarks?.[id]),correct=rs.filter(r=>r.result==='ok').length,answered=rs.filter(r=>r.auto&&r.result!=='blank').length;
   const row=node('div',undefined,'intel-route'),body=node('div');
-  body.append(node('h4',mq93Label(s)),node('p',mq93Date(s.start)+' · '+(s.finished?'верно '+correct+'/'+s.snapshot.short.length+' кратких; отвечено '+answered+'; '+(s.reason==='timeout'?'время истекло':'завершено'):'незавершённая попытка'),'small'));
+  body.append(node('h4',mq93Label(s)),node('p',mq93Date(s.start)+' · '+(s.finished?'затрачено '+Math.ceil((s.finished-s.start)/60000)+' мин · ':'')+(s.finished?'верно '+correct+'/'+s.snapshot.short.length+' кратких; отвечено '+answered+'; '+(s.reason==='timeout'?'время истекло':'завершено'):'незавершённая попытка'),'small'));
   row.append(body,studyButton(s.finished?'Разбор':'Продолжить',()=>mq93Select(id)));rows.append(row);
  }
 }
@@ -82,6 +82,10 @@ function mq93Render(){
  $('mq93StartBtn').disabled=!!active.length||!!finalCurrent();
  $('mq93Paper').disabled=!!active.length||!!finalCurrent();
  $('mq93ActiveNotice').textContent=active.length?'Активных попыток: '+active.length+'. Таймер идёт независимо от выбранной страницы.':'Начни отдельную попытку. Тренировочные черновики не изменятся.';
+ if(active.length>1){
+  const notice=$('mq93ActiveNotice');notice.append(node('p','После синхронизации обнаружено несколько активных попыток. Их данные сохранены. Выбери нужную; время во всех продолжает идти.','small'));
+  const buttons=node('div',undefined,'row');for(const [id,v] of active)buttons.append(studyButton(mq93Label(v)+' · '+mq93Date(v.start),()=>mq93Select(id)));notice.append(buttons);
+ }
  const pane=$('mq93Session');
  if(!s){pane.hidden=true;mq93Mounted='';mq93ArchiveRender();mq93DiagnosticRender();return;}
  pane.hidden=false;mq93Number=Math.max(1,Math.min(mq93Count(s),mq93Number));
@@ -138,8 +142,14 @@ intelQueue=function(events){
  }
  return q.sort((a,b)=>(a.priority??3)-(b.priority??3)||String(a.at||'').localeCompare(String(b.at||'')));
 };
+const mq93OldPlan=intelPlan;
+intelPlan=function(rows,queue,mode=modeToday()){
+ const active=mq93Active();
+ if(active.length)return [{title:'Продолжить начатый экзамен',desc:mq93Label(active[0][1])+' · таймер продолжает идти',action:{type:'exam-resume',attempt:active[0][0]}}];
+ return mq93OldPlan(rows,queue,mode);
+};
 const mq93OldOpen=intelOpen;
-intelOpen=function(a){if(a?.type==='exam-review')mq93Go(a.attempt,a.n);else mq93OldOpen(a);};
+intelOpen=function(a){if(a?.type==='exam-review'||a?.type==='exam-resume')mq93Go(a.attempt,a.n||1);else mq93OldOpen(a);};
 const mq93OldTheory=mq76Theory;
 mq76Theory=function(a){return a?.type==='exam-review'?{label:'Справочник по номеру',open:()=>mq75OpenBase(a.id,a.n)}:mq93OldTheory(a);};
 const mq93OldDetail=mq81Detail;
