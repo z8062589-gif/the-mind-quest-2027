@@ -139,4 +139,38 @@ check('shift-aware calendar, recovery and exceptions do not exceed daily budget'
  c.anchor='2027-06-04';assert.equal(adapt.mq95CalendarDay('2027-06-04',c).conflict,'shift');
  assert.equal(adapt.mq95Date('2027-02-30'),false);
 });
+const rubric=vm.runInNewContext(read('assets/assessment-core-7.9.7.js')+'\n;({mq97EssayMax,mq97Words,mq97EssayScore,mq97Max,mq97Mode,mq97Partial,mq97Short})');
+check('2027 learning score caps, biology changed weights and partial answer formats',()=>{
+ assert.equal(Array.from({length:28},(_,i)=>rubric.mq97Max('bio',i+1)).reduce((a,b)=>a+b),57);
+ assert.equal(Array.from({length:19},(_,i)=>rubric.mq97Max('math',i+1)).reduce((a,b)=>a+b),32);
+ assert.equal(Array.from({length:27},(_,i)=>rubric.mq97Max('rus',i+1)).reduce((a,b)=>a+b),50);
+ assert.equal(rubric.mq97Max('bio',21),1);assert.equal(rubric.mq97Max('bio',26),4);
+ for(const [mode,key,answer,score] of [['set','135','531',2],['set','135','134',1],['set','135','13',1],['set','135','1356',1],['set','135','11356',0],['set','135','114',0],['match1','1234','1235',1],['match1','1234','12345',0],['match2','12345','21345',1],['match2','12345','213456',0],['sequence','12345','21345',1],['sequence','12345','123456',1],['sequence','12345','213456',0]])assert.equal(rubric.mq97Partial(mode,key,answer),score,JSON.stringify([mode,key,answer]));
+ assert.equal(rubric.mq97Short('bio',20,['Term','редуценты'],'редуцент',false).score,0);
+ assert.equal(rubric.mq97Short('bio',2,['Выбери три','135','',true],'13',false).score,1);
+});
+check('essay self-assessment requires explicit marks and applies eligibility gates',()=>{
+ const full=[...rubric.mq97EssayMax];
+ assert.equal(rubric.mq97EssayScore(full,150,true).total,22);
+ assert.equal(rubric.mq97EssayScore(full,149,true).total,0);
+ assert.equal(rubric.mq97EssayScore(full,200,false).total,0);
+ assert.equal(rubric.mq97EssayScore(full,200,null),null);
+ assert.equal(rubric.mq97EssayScore([null,...full.slice(1)],150,true),null);
+ const zero=[...full];zero[0]=0;assert.equal(rubric.mq97EssayScore(zero,160,true).total,16);
+ assert.equal(rubric.mq97EssayScore([2,...full.slice(1)],160,true),null);
+ assert.equal(rubric.mq97Words('всё-таки он пришёл 2027'),3);
+});
+const section=vm.runInNewContext(read('assets/sections-core-7.9.7.js')+'\n;({mq97Points,mq97Presets,mq97Section,mq97Project,mq97Dot})');
+check('exact cube sections, scale, coplanarity and degenerate points',()=>{
+ const a=6,expected={corner:[3,9*Math.sqrt(3)/2],diagonal:[4,36*Math.SQRT2],horizontal:[4,36],hexagon:[6,27*Math.sqrt(3)]};
+ for(const [k,p] of Object.entries(section.mq97Presets)){
+  const r=section.mq97Section(p.points.map(i=>section.mq97Points[i].p),a),[n,area]=expected[k];
+  assert.equal(r.vertices.length,n);assert.ok(Math.abs(r.area-area)<1e-8,k);
+  assert.ok(r.vertices.every(v=>Math.abs(section.mq97Dot(r.normal,v)-r.d)<1e-8&&v.every(x=>x>=-1e-8&&x<=1+1e-8)));
+ }
+ assert.equal(section.mq97Section([[0,0,0],[.5,0,0],[1,0,0]],6),null);
+ assert.equal(section.mq97Section([[0,0,0],[1,0,0],[1,1,0]],6).area,36);
+ // All non-collinear triples from vertices and midpoints yield a section polygon.
+ for(let i=0;i<20;i++)for(let j=i+1;j<20;j++)for(let k=j+1;k<20;k++){const r=section.mq97Section([i,j,k].map(x=>section.mq97Points[x].p),1);if(r)assert.ok(r.vertices.length>=3&&r.vertices.length<=6&&r.area>0&&Number.isFinite(r.perimeter));}
+});
 console.log('Passed '+passed+' regression groups. Structure checks do not prove subject accuracy.');
