@@ -113,6 +113,14 @@ async function main(){
   const coverage=await page.evaluate(()=>Object.fromEntries(['bio','math','rus'].map(id=>[id,plusDiagKeys(id).map(k=>plusFind(k).n)])));
   for(const [id,n] of [['bio',21],['math',12],['rus',26]])assert.deepEqual(coverage[id],Array.from({length:n},(_,i)=>i+1));
   assert.equal(await page.evaluate(()=>mq95Extra.length),9);
+  const aliases=await page.evaluate(()=>{
+   const [alias,canonical]=[...mq73Aliases][0];
+   state.plusEvents??={};state.plusEvents['synthetic-alias']={key:alias,result:'ok',day:mq95Day(day,-1),at:mq95Day(day,-1)+'T10:00:00.000Z'};plusEventSource=null;
+   const data=mq95State();
+   return {canonical:data.reviews.has(canonical),alias:data.reviews.has(alias),diagnostic:mq95Subjects.some(id=>plusDiagKeys(id).includes(alias))};
+  });
+  assert.deepEqual(aliases,{canonical:true,alias:false,diagnostic:false});
+
   await page.evaluate(()=>mq95OpenDiagnostic('bio'));
   const diagId=await page.evaluate(()=>plusSessionKey);
   assert.equal(await page.evaluate(()=>plusActiveSession().keys.length),21);
