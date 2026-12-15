@@ -1,3 +1,10 @@
+# 7.7.1 · Thematic laboratory navigation
+
+- Biology: atlas shortcuts only within the atlas tab; source links grouped by active atlas; mitosis/meiosis under Cell, linkage/crossing-over under Genetics. Returning to the atlas retains the last selected view during the page session.
+- Mathematics: geometry constructions/sections and parameters have separate tabs; author math papers appear only for the math exam subject. Russian task/essay panels already correctly isolated. Shared statistics are still available in collapsed logs.
+- All previous HTML IDs and external references retained; 16 structural assertions and 220 simulated-DOM checks passed (110 each for early/lazy initialization). All 49 atlas models render; existing progress fixture unchanged. Full real-browser, mobile and cloud-account testing not performed.
+- Only HTML/navigation and service worker changed; learning content, event IDs and storage code unchanged.
+
 # 7.7.0 · Study depth
 
 - 49 atlas models, new cell/microorganism group, external source illustration links.
