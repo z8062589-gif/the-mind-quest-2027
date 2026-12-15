@@ -15,7 +15,7 @@ const mq80Name=p=>subjects.find(s=>s.id===p.id)?.name+' · вариант '+p.va
 const mq80Object=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 function mq80Draft(paper){return mq80Object(mq80Object(state.authorPaperDrafts)[paper]);}
 function mq80AnswerValue(paper,n){const a=mq80Draft(paper)[n];return typeof a==='string'?a:'';}
-function mq80ValidNumber(paper,n){const p=mq80Papers[paper];return p&&Number.isInteger(n)&&n>=1&&n<=p.short.length+p.deep.length;}
+function mq80ValidNumber(paper,n){const p=Object.hasOwn(mq80Papers,paper)?mq80Papers[paper]:null;return p&&Number.isInteger(n)&&n>=1&&n<=p.short.length+p.deep.length;}
 function mq80Write(paper,n,value){
  if(!mq80ValidNumber(paper,n))return;
  const text=String(value).slice(0,20000);
@@ -120,7 +120,7 @@ function mq80Render(paper){
   if(deep&&p.id==='rus'){rec.count=node('p','','small');item.append(rec.count);}
   item.append(sol);
   if(deep){const row=node('div',undefined,'row');row.append(studyButton('Самопроверка: решено',()=>mq80Manual(paper,n,'self-ok')),studyButton('Нужно повторить',()=>mq80Manual(paper,n,'self-weak')));item.append(row);}
-  input.oninput=()=>{mq80Write(paper,n,input.value);mq80Refresh();};
+  input.oninput=()=>{mq80Write(paper,n,input.value);mq80UpdateView(paper,view,mq80Latest());mq80ResumeRender();};
   view.fields.set(n,rec);root.append(item);
  }
  root.append(node('h4','Часть 1 · краткие ответы'));
@@ -161,13 +161,13 @@ function mq80StatsData(id,events=mq80Events()){
 }
 function mq80StatsRender(){
  const root=$('mq80StatsRows'),id=$('mq80StatsSubject').value||'bio';root.replaceChildren();
- const events=mq80Events(),rows=mq80StatsData(id,events);
+ const events=mq80Events(),rows=mq80StatsData(id,events),last=mq80Latest(events);
  const any=rows.some(r=>r.auto||r.self);
  if(!any)root.append(node('p','Проверок пока нет. После проверки авторского варианта здесь появится статистика по номерам.','small'));
  for(const r of rows){
   const el=node('div',undefined,'bio-description');el.append(node('h4','№ '+r.n+' · '+curriculum[id][r.n-1][0]),node('p',r.auto?'Краткие: '+r.wrong+' ошибок из '+r.auto+' проверок':r.self?'':'Краткие: нет данных','small'));
   if(r.self)el.append(node('p','Самооценки: '+r.weak+' требуют повторения из '+r.self,'small'));
-  if(r.last){el.append(node('p','Последняя отметка: '+mq80Label(r.last.paper,r.n,mq80Latest(events))+' · '+r.last.day+' · незакрытых заданий этого номера: '+r.open,'small'));el.append(studyButton('Открыть последний вариант',()=>mq80Go(r.last.paper,r.n)));}
+  if(r.last){el.append(node('p','Последняя отметка: '+mq80Label(r.last.paper,r.n,last)+' · '+r.last.day+' · незакрытых заданий этого номера: '+r.open,'small'));el.append(studyButton('Открыть последний вариант',()=>mq80Go(r.last.paper,r.n)));}
   root.append(el);
  }
 }
