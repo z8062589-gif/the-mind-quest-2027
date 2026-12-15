@@ -29,6 +29,7 @@ function mqRelicRender(){
  const eq=owned.find(r=>r.id===state.relics?.equipped),label=$('mqRelicTitle');
  label.hidden=!eq;label.textContent=eq?eq.glyph+' '+eq.title:'';
  $('mqRelicSummary').textContent='Артефакты · '+owned.length+'/'+catalog.length+(ready.length?' · доступно '+ready.length:next?' · следующий на '+next.level+' уровне':'');
+ const world=$('mqRelicWorldSummary');if(world)world.textContent=owned.length+' из '+catalog.length+' новых артефактов в коллекции · '+(ready.length?'доступно за уровень: '+ready.length:next?'следующий артефакт — уровень '+next.level:'все награды за уровень доступны');
  if(!$('homeCharacterDetails').open||!root.open)return;
  const m=mqRelicEvidence(),levels=$('mqRelicLevels'),quests=$('mqRelicQuests');levels.replaceChildren();quests.replaceChildren();
  for(const r of mqRelics)levels.append(mqRelicCard(r,level>=r.level,mqRelicOwned(state,r.id)));
@@ -51,4 +52,10 @@ const mqRelicOldIntelChanged=intelChanged;
 intelChanged=function(){mqRelicOldIntelChanged();if(!$('homeCharacterProgress')?.closest('[hidden]'))mqRelicRender();};
 $('mqRelicCollection').addEventListener('toggle',mqRelicRender);
 $('homeCharacterDetails').addEventListener('toggle',mqRelicRender);
+function mqRelicOpen(){
+ mq75Route('home');
+ $('homeCharacterDetails').open=true;$('mqRelicCollection').open=true;mqRelicRender();
+ $('mqRelicCollection').scrollIntoView({block:'start'});
+}
+$('mqRelicWorldOpen').onclick=mqRelicOpen;
 mqRelicRender();
