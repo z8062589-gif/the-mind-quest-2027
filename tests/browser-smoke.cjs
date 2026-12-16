@@ -3,8 +3,9 @@ const fs=require('node:fs'),path=require('node:path'),https=require('node:https'
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 async function main(){
+ let partialDeploy=false,partialDeployReads=0;
  const server=https.createServer({key:fs.readFileSync(process.env.MQ_TEST_KEY),cert:fs.readFileSync(process.env.MQ_TEST_CERT)},(req,res)=>{
-  try{const u=new URL(req.url,'https://localhost'),rel=decodeURIComponent(u.pathname).replace(/^\/+/,'')||'index.html',p=path.resolve(root,rel);if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('not found');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(p).pipe(res);}
+  try{const u=new URL(req.url,'https://localhost'),rel=decodeURIComponent(u.pathname).replace(/^\/+/,'')||'index.html',p=path.resolve(root,rel);if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('not found');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});if(partialDeploy&&rel==='index.html'){partialDeployReads++;res.end(fs.readFileSync(p,'utf8').replace(/id="appVersion">[^<]+<\/span>/,'id="appVersion">synthetic-next-release</span>').replace(/<script src="\.\/assets\/app-[^"]+"><\/script>/,'<script src="./assets/synthetic-missing-release.js"></script>'));return;}fs.createReadStream(p).pipe(res);}
   catch{res.writeHead(404);res.end('Not found');}
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -567,6 +568,17 @@ async function main(){
   await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});
   const cache=await page.evaluate(async()=>{const ks=await caches.keys();return ks.find(k=>k.startsWith('the-mind-quest-static-'));});
   assert.equal(cache,'the-mind-quest-static-'+version);
+  // Simulate Pages publishing new HTML before the next release's files are ready.
+  // The installed worker must retain its complete release and the same user state.
+  partialDeploy=true;
+  try{
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>typeof mq81Detail==='function');
+   assert.ok(partialDeployReads>0);
+   assert.equal(await page.locator('#appVersion').textContent(),version);
+   assert.equal(await page.evaluate(()=>state.authorPaperDrafts['bio-A']['1']),'synthetic backup');
+  }finally{partialDeploy=false;}
+  console.log('Partial online deployment retains installed release and progress PASS');
   await context.setOffline(true);
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mq81Detail==='function');
   assert.equal(await page.locator('#appVersion').textContent(),version);
