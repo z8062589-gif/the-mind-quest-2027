@@ -587,6 +587,34 @@ async function main(){
   await context.setOffline(false);console.log('PWA offline reload PASS');
   assert.deepEqual(errors,[],'Uncaught browser errors');assert.deepEqual(layout,[],'Responsive layout failures');
 
+  // Two tabs share localStorage. A stale local snapshot must not overwrite
+  // the latest progress or send a stale snapshot to the cloud.
+  const tabs=await browser.newContext({ignoreHTTPSErrors:true,acceptDownloads:true});
+  try{
+   const first=await tabs.newPage(),second=await tabs.newPage();
+   await first.goto(base,{waitUntil:'domcontentloaded'});await first.waitForFunction(()=>typeof mq31CheckCurrent==='function'&&typeof mqDayRender==='function');
+   await second.goto(base,{waitUntil:'domcontentloaded'});await second.waitForFunction(()=>typeof mqDayRender==='function');
+   assert.equal(await first.evaluate(()=>mq31CheckCurrent()),true);
+   assert.equal(await second.evaluate(()=>mq31CheckCurrent()),true);
+   await first.evaluate(()=>{state.journal['2026-10-01']='first tab saved';save(false);});
+   await second.locator('#mq31TabNotice').waitFor({state:'visible'});
+   const blocked=await second.evaluate(async()=>{
+    state.journal['2026-10-02']='second tab unsaved';const saved=save(false);
+    let requests=0;cloudSession={user:{id:'synthetic'},access_token:'synthetic',expires_at:Date.now()/1000+3600};
+    cloudRequest=async()=>{requests++;throw Error('must not send');};
+    await cloudSync(true);cloudSession=null;
+    return {saved,requests,retained:state.journal['2026-10-02'],stored:JSON.parse(localStorage.getItem(key)).journal,blocked:mq31Blocked};
+   });
+   assert.deepEqual(blocked,{saved:false,requests:0,retained:'second tab unsaved',stored:{'2026-10-01':'first tab saved'},blocked:true});
+   const recoveryP=second.waitForEvent('download');await second.locator('#mq31TabExport').click();
+   const recovery=JSON.parse(fs.readFileSync(await (await recoveryP).path(),'utf8'));
+   assert.equal(recovery.journal['2026-10-02'],'second tab unsaved');
+   await second.reload({waitUntil:'domcontentloaded'});await second.waitForFunction(()=>typeof mqDayRender==='function');
+   assert.equal(await second.evaluate(()=>state.journal['2026-10-01']),'first tab saved');
+   assert.ok(await second.locator('#mq31TabNotice').isHidden());
+  }finally{await tabs.close();}
+  console.log('Same-browser tabs: stale writes and cloud requests blocked, draft export and reload PASS');
+
   // Two independent Chromium profiles using the real client sync routine and a fake CAS backend.
   // No real account, tokens, Supabase network or personal data are involved.
   let remote=null,casMisses=0,lateOnce=null;
