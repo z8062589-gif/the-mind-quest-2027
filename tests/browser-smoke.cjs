@@ -617,7 +617,7 @@ async function main(){
 
   // Two independent Chromium profiles using the real client sync routine and a fake CAS backend.
   // No real account, tokens, Supabase network or personal data are involved.
-  let remote=null,casMisses=0,lateOnce=null;
+  let remote=null,casMisses=0,lateOnce=null,raceGate=null;
   const copy=x=>JSON.parse(JSON.stringify(x));
   async function mockRequest({route,method,body}){
    if(method==='GET')return {data:remote?[copy(remote)]:[]};
@@ -625,6 +625,13 @@ async function main(){
    if(method==='PATCH'){
     if(lateOnce){const fn=lateOnce;lateOnce=null;await fn();}
     const revision=Number(route.match(/revision=eq\.(\d+)/)?.[1]);
+    // Hold the first request until both clients have read the SAME revision
+    // and sent their PATCH. The timeout prevents a hung test on regression.
+    if(raceGate&&revision===raceGate.revision){
+     const gate=raceGate;gate.seen++;
+     if(gate.seen===2){clearTimeout(gate.timer);raceGate=null;gate.release();}
+     await gate.promise;
+    }
     if(!remote||remote.revision!==revision){casMisses++;return {data:[]};}
     remote={payload:copy(body.payload),revision:body.revision};return {data:[{revision:remote.revision}]};
    }
@@ -668,6 +675,33 @@ async function main(){
    await A.evaluate(async()=>{state.authorPaperDrafts['bio-A']['5']='A retry';await cloudSync(true);});
    assert.ok(casMisses>=1);assert.equal(remote.payload.authorPaperDrafts['bio-A']['4'],'racing device');assert.equal(remote.payload.authorPaperDrafts['bio-A']['5'],'A retry');
    await B.evaluate(async()=>{await cloudSync(true);});
+   // Start two actual client sync routines concurrently on independent
+   // profiles. The fake backend deliberately receives two competing PATCHes
+   // for one revision before applying either, then enforces CAS.
+   await A.waitForFunction(()=>!cloudBusy);
+   await B.waitForFunction(()=>!cloudBusy);
+   const gate={revision:remote.revision,seen:0,release:null,promise:null,timer:null};
+   gate.promise=new Promise(resolve=>{gate.release=resolve;});
+   gate.timer=setTimeout(()=>{raceGate=null;gate.release();},10000);
+   raceGate=gate;
+   const priorMisses=casMisses;
+   try{
+    await Promise.all([
+     A.evaluate(async()=>{state.journal['2026-10-03']='parallel A';save(false);await cloudSync(true);}),
+     B.evaluate(async()=>{state.journal['2026-10-04']='parallel B';save(false);await cloudSync(true);})
+    ]);
+   }finally{clearTimeout(gate.timer);raceGate=null;gate.release();}
+   assert.equal(gate.seen,2,'two PATCHes must compete for the same revision');
+   assert.equal(casMisses,priorMisses+1,'exactly one stale PATCH must lose CAS');
+   assert.equal(remote.revision,gate.revision+2,'losing client must retry and commit');
+   assert.equal(remote.payload.journal['2026-10-03'],'parallel A');
+   assert.equal(remote.payload.journal['2026-10-04'],'parallel B');
+   for(const p of [A,B]){
+    await p.waitForFunction(()=>!cloudBusy);
+    await p.evaluate(async()=>{await cloudSync(true);});
+    assert.deepEqual(await p.evaluate(()=>[state.journal['2026-10-03'],state.journal['2026-10-04']]),['parallel A','parallel B']);
+   }
+   console.log('Concurrent client PATCH barrier: one CAS miss, retry, both changes and both profiles PASS');
    // Conflict on same answer must retain both copies in local conflict backup.
    await B.waitForFunction(()=>!cloudBusy);
    await cb.setOffline(true);
