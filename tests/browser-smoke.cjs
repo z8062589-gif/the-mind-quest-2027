@@ -3,8 +3,9 @@ const fs=require('node:fs'),path=require('node:path'),https=require('node:https'
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 async function main(){
+ let partialDeploy=false,partialDeployReads=0;
  const server=https.createServer({key:fs.readFileSync(process.env.MQ_TEST_KEY),cert:fs.readFileSync(process.env.MQ_TEST_CERT)},(req,res)=>{
-  try{const u=new URL(req.url,'https://localhost'),rel=decodeURIComponent(u.pathname).replace(/^\/+/,'')||'index.html',p=path.resolve(root,rel);if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('not found');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(p).pipe(res);}
+  try{const u=new URL(req.url,'https://localhost'),rel=decodeURIComponent(u.pathname).replace(/^\/+/,'')||'index.html',p=path.resolve(root,rel);if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('not found');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});if(partialDeploy&&rel==='index.html'){partialDeployReads++;res.end(fs.readFileSync(p,'utf8').replace(/id="appVersion">[^<]+<\/span>/,'id="appVersion">synthetic-next-release</span>').replace(/<script src="\.\/assets\/app-[^"]+"><\/script>/,'<script src="./assets/synthetic-missing-release.js"></script>'));return;}fs.createReadStream(p).pipe(res);}
   catch{res.writeHead(404);res.end('Not found');}
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -567,6 +568,17 @@ async function main(){
   await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});
   const cache=await page.evaluate(async()=>{const ks=await caches.keys();return ks.find(k=>k.startsWith('the-mind-quest-static-'));});
   assert.equal(cache,'the-mind-quest-static-'+version);
+  // Simulate Pages publishing new HTML before the next release's files are ready.
+  // The installed worker must retain its complete release and the same user state.
+  partialDeploy=true;
+  try{
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>typeof mq81Detail==='function');
+   assert.ok(partialDeployReads>0);
+   assert.equal(await page.locator('#appVersion').textContent(),version);
+   assert.equal(await page.evaluate(()=>state.authorPaperDrafts['bio-A']['1']),'synthetic backup');
+  }finally{partialDeploy=false;}
+  console.log('Partial online deployment retains installed release and progress PASS');
   await context.setOffline(true);
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mq81Detail==='function');
   assert.equal(await page.locator('#appVersion').textContent(),version);
@@ -575,9 +587,37 @@ async function main(){
   await context.setOffline(false);console.log('PWA offline reload PASS');
   assert.deepEqual(errors,[],'Uncaught browser errors');assert.deepEqual(layout,[],'Responsive layout failures');
 
+  // Two tabs share localStorage. A stale local snapshot must not overwrite
+  // the latest progress or send a stale snapshot to the cloud.
+  const tabs=await browser.newContext({ignoreHTTPSErrors:true,acceptDownloads:true});
+  try{
+   const first=await tabs.newPage(),second=await tabs.newPage();
+   await first.goto(base,{waitUntil:'domcontentloaded'});await first.waitForFunction(()=>typeof mq31CheckCurrent==='function'&&typeof mqDayRender==='function');
+   await second.goto(base,{waitUntil:'domcontentloaded'});await second.waitForFunction(()=>typeof mqDayRender==='function');
+   assert.equal(await first.evaluate(()=>mq31CheckCurrent()),true);
+   assert.equal(await second.evaluate(()=>mq31CheckCurrent()),true);
+   await first.evaluate(()=>{state.journal['2026-10-01']='first tab saved';save(false);});
+   await second.locator('#mq31TabNotice').waitFor({state:'visible'});
+   const blocked=await second.evaluate(async()=>{
+    state.journal['2026-10-02']='second tab unsaved';const saved=save(false);
+    let requests=0;cloudSession={user:{id:'synthetic'},access_token:'synthetic',expires_at:Date.now()/1000+3600};
+    cloudRequest=async()=>{requests++;throw Error('must not send');};
+    await cloudSync(true);cloudSession=null;
+    return {saved,requests,retained:state.journal['2026-10-02'],stored:JSON.parse(localStorage.getItem(key)).journal,blocked:mq31Blocked};
+   });
+   assert.deepEqual(blocked,{saved:false,requests:0,retained:'second tab unsaved',stored:{'2026-10-01':'first tab saved'},blocked:true});
+   const recoveryP=second.waitForEvent('download');await second.locator('#mq31TabExport').click();
+   const recovery=JSON.parse(fs.readFileSync(await (await recoveryP).path(),'utf8'));
+   assert.equal(recovery.journal['2026-10-02'],'second tab unsaved');
+   await second.reload({waitUntil:'domcontentloaded'});await second.waitForFunction(()=>typeof mqDayRender==='function');
+   assert.equal(await second.evaluate(()=>state.journal['2026-10-01']),'first tab saved');
+   assert.ok(await second.locator('#mq31TabNotice').isHidden());
+  }finally{await tabs.close();}
+  console.log('Same-browser tabs: stale writes and cloud requests blocked, draft export and reload PASS');
+
   // Two independent Chromium profiles using the real client sync routine and a fake CAS backend.
   // No real account, tokens, Supabase network or personal data are involved.
-  let remote=null,casMisses=0,lateOnce=null;
+  let remote=null,casMisses=0,lateOnce=null,raceGate=null;
   const copy=x=>JSON.parse(JSON.stringify(x));
   async function mockRequest({route,method,body}){
    if(method==='GET')return {data:remote?[copy(remote)]:[]};
@@ -585,6 +625,13 @@ async function main(){
    if(method==='PATCH'){
     if(lateOnce){const fn=lateOnce;lateOnce=null;await fn();}
     const revision=Number(route.match(/revision=eq\.(\d+)/)?.[1]);
+    // Hold the first request until both clients have read the SAME revision
+    // and sent their PATCH. The timeout prevents a hung test on regression.
+    if(raceGate&&revision===raceGate.revision){
+     const gate=raceGate;gate.seen++;
+     if(gate.seen===2){clearTimeout(gate.timer);raceGate=null;gate.release();}
+     await gate.promise;
+    }
     if(!remote||remote.revision!==revision){casMisses++;return {data:[]};}
     remote={payload:copy(body.payload),revision:body.revision};return {data:[{revision:remote.revision}]};
    }
@@ -628,6 +675,33 @@ async function main(){
    await A.evaluate(async()=>{state.authorPaperDrafts['bio-A']['5']='A retry';await cloudSync(true);});
    assert.ok(casMisses>=1);assert.equal(remote.payload.authorPaperDrafts['bio-A']['4'],'racing device');assert.equal(remote.payload.authorPaperDrafts['bio-A']['5'],'A retry');
    await B.evaluate(async()=>{await cloudSync(true);});
+   // Start two actual client sync routines concurrently on independent
+   // profiles. The fake backend deliberately receives two competing PATCHes
+   // for one revision before applying either, then enforces CAS.
+   await A.waitForFunction(()=>!cloudBusy);
+   await B.waitForFunction(()=>!cloudBusy);
+   const gate={revision:remote.revision,seen:0,release:null,promise:null,timer:null};
+   gate.promise=new Promise(resolve=>{gate.release=resolve;});
+   gate.timer=setTimeout(()=>{raceGate=null;gate.release();},10000);
+   raceGate=gate;
+   const priorMisses=casMisses;
+   try{
+    await Promise.all([
+     A.evaluate(async()=>{state.journal['2026-10-03']='parallel A';save(false);await cloudSync(true);}),
+     B.evaluate(async()=>{state.journal['2026-10-04']='parallel B';save(false);await cloudSync(true);})
+    ]);
+   }finally{clearTimeout(gate.timer);raceGate=null;gate.release();}
+   assert.equal(gate.seen,2,'two PATCHes must compete for the same revision');
+   assert.equal(casMisses,priorMisses+1,'exactly one stale PATCH must lose CAS');
+   assert.equal(remote.revision,gate.revision+2,'losing client must retry and commit');
+   assert.equal(remote.payload.journal['2026-10-03'],'parallel A');
+   assert.equal(remote.payload.journal['2026-10-04'],'parallel B');
+   for(const p of [A,B]){
+    await p.waitForFunction(()=>!cloudBusy);
+    await p.evaluate(async()=>{await cloudSync(true);});
+    assert.deepEqual(await p.evaluate(()=>[state.journal['2026-10-03'],state.journal['2026-10-04']]),['parallel A','parallel B']);
+   }
+   console.log('Concurrent client PATCH barrier: one CAS miss, retry, both changes and both profiles PASS');
    // Conflict on same answer must retain both copies in local conflict backup.
    await B.waitForFunction(()=>!cloudBusy);
    await cb.setOffline(true);

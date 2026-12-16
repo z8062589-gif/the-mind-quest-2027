@@ -17,6 +17,8 @@ jobs:
           node-version: '22'
       - run: node tests/regression.cjs
       - run: node tests/math-content.cjs
+      - run: node tests/pwa-release.cjs
+      - run: node tests/tab-conflict.cjs
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Run isolated browser tests
@@ -46,7 +48,7 @@ jobs:
         if: matrix.browser == 'chromium'
         uses: actions/upload-artifact@v4
         with:
-          name: mind-quest-ui-7.9.29.2
+          name: mind-quest-ui-8.0.0-rc.2
           path: artifacts/ui/*.png
           if-no-files-found: error
           retention-days: 7
