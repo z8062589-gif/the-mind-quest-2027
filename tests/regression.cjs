@@ -9,6 +9,26 @@ const assets=JSON.parse(sw.match(/const ASSETS=(\[[^\n]+\])\.map/)[1]);
 check('release/cache version match',()=>{const v=html.match(/id="appVersion">([^<]+)</)[1];assert.ok(sw.includes('the-mind-quest-static-'+v));assert.ok(sw.includes('id="appVersion">'+v+'</span>'));});
 check('cache contains every local script and linked stylesheet/manifest',()=>{for(const p of [...scripts,...[...html.matchAll(/<link\b[^>]*href="\.\/([^"]+)"[^>]*>/g)].map(m=>m[1])])assert.ok(assets.includes(p),p);for(const p of assets)assert.ok(fs.existsSync(path.join(root,p)),p);});
 check('all loaded classic scripts and inline scripts parse',()=>{for(const p of [...scripts,'sw.js'])new vm.Script(read(p),{filename:p});for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g))if(!/\bsrc=/.test(m[1]))new vm.Script(m[2],{filename:'inline index'});});
+check('timer and home warm-up only mutate changed values',()=>{
+ const app=read(process.env.MQ_TIMER_TEST_APP||scripts.find(p=>p.startsWith('assets/app-')));
+ const clockSource=app.slice(app.indexOf('function timerState(){'),app.indexOf("document.querySelectorAll('[data-timer]').forEach(b=>b.onclick="));
+ const daySource=app.slice(app.indexOf('function dayRefresh(){'),app.indexOf('renderTimer();dayRefresh();setInterval'));
+ let writes=0,saves=0,homes=0,now=Date.parse('2026-12-16T12:00:00Z');const nodes=new Map();
+ function element(minutes){let value='',selected=false,attrs=new Map();return {dataset:{timer:String(minutes)},get textContent(){return value},set textContent(v){writes++;value=v},classList:{contains:()=>selected,toggle:(key,flag)=>{writes++;selected=flag}},getAttribute:k=>attrs.get(k)??null,setAttribute:(k,v)=>{writes++;attrs.set(k,v)}};}
+ function $(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);}
+ class FakeDate extends Date {static now(){return now}}
+ const day='2026-12-16',buttons=[5,15,25,50].map(element),state={};
+ const c=vm.createContext({state,$,day,Date:FakeDate,document:{querySelectorAll:()=>buttons},dateKey:()=>day,renderHome:()=>homes++,save:()=>saves++});
+ vm.runInContext(clockSource+'\n'+daySource,c);
+ const run=()=>vm.runInContext('dayRefresh()',c);
+ $('warmCount').textContent='0 / 5';run();assert.equal($('timerFace').textContent,'25:00');assert.equal(buttons[2].getAttribute('aria-pressed'),'true');
+ writes=0;run();run();assert.equal(writes,0,'idle ticks must not rewrite unchanged DOM');
+ $('warmCount').textContent='1 / 5';writes=0;run();assert.equal(writes,1);assert.equal($('homeWarm').textContent,'1 / 5 · разминка дня');
+ state.timer.end=now+1000;run();assert.equal($('timerFace').textContent,'00:01');assert.equal($('timerStart').textContent,'Пауза');
+ now+=1000;run();assert.equal($('timerFace').textContent,'00:00');assert.equal(state.timer.completed[day].minutes,25);assert.equal(saves,1);assert.equal(homes,1);
+ writes=0;run();assert.equal(writes,0);assert.equal(saves,1,'completion must not be duplicated');
+ state.timer.minutes=15;state.timer.remaining=900;run();assert.equal($('timerFace').textContent,'15:00');assert.equal(buttons[1].getAttribute('aria-pressed'),'true');assert.equal(buttons[2].getAttribute('aria-pressed'),'false');
+});
 check('no duplicate static DOM IDs',()=>{const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);});
 const bank=vm.runInNewContext(read('assets/bank-7.7.3.js')+'\n'+read('assets/bank-audit-7.9.1.js')+'\n;({quizzes,curriculum,extraWarm,academyExtra})');
 function validChoice(q){assert.ok(typeof q[0]==='string'&&q[0].trim());assert.ok(Array.isArray(q[1])&&q[1].length>=2&&q[1].every(v=>typeof v==='string'&&v.trim()));assert.ok(Number.isInteger(q[2])&&q[2]>=0&&q[2]<q[1].length);assert.ok(typeof q[3]==='string'&&q[3].trim());}

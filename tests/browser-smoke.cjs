@@ -19,6 +19,17 @@ async function main(){
   await page.waitForFunction(()=>typeof mq81Detail==='function'&&typeof mq80Refresh==='function');
   const version=await page.locator('#appVersion').textContent();
   console.log('Release',version);
+  // Real DOM: settled idle timer ticks should not replace unchanged text or attributes.
+  const idleTicks=await page.evaluate(()=>{
+   renderTimer();dayRefresh();
+   const nodes=[...['timerFace','miniTimer','timerLabel','timerStart','timerSummary','homeWarm'].map(id=>document.getElementById(id)),...document.querySelectorAll('[data-timer]')];
+   const observer=new MutationObserver(()=>{});
+   for(const node of nodes)observer.observe(node,{attributes:true,childList:true,characterData:true,subtree:true});
+   dayRefresh();dayRefresh();
+   const mutations=observer.takeRecords().length;observer.disconnect();return mutations;
+  });
+  assert.equal(idleTicks,0,'unchanged idle timer/home updates must leave real DOM intact');
+  console.log('Idle timer and warm-up label avoid redundant DOM changes PASS');
   // Character progress must be visible without expanding achievements.
   await page.evaluate(()=>{location.hash='home';showRoute(false);});
   await page.locator('#homeCharacterProgress').waitFor({state:'visible'});
