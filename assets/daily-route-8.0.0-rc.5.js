@@ -29,12 +29,12 @@ function mqRouteAutoDone(a,e){
  if(a.type==='academy')return state.days?.[day]?.[a.id]===true||mqDayCompleteAction(a,e);
  return mqDayCompleteAction(a,e);
 }
-function mqRouteManual(a,mode=modeToday()){return state.dailyRouteMarks?.[day]?.[mode]?.[JSON.stringify(a)]===true;}
+function mqRouteManual(a,mode=modeToday()){if(a.type==='academy'&&typeof state.days?.[day]?.[a.id]==='boolean')return state.days[day][a.id];return state.dailyRouteMarks?.[day]?.[mode]?.[JSON.stringify(a)]===true;}
 function mqRouteDone(a,e,mode=modeToday()){return mqRouteAutoDone(a,e)||mqRouteManual(a,mode);}
 function mqRouteCanMark(a){return ['academy','bio','math','route','author-paper'].includes(a.type)||(a.type==='world'&&!a.key);}
 function mqRouteMark(a,mode,value){
  state.dailyRouteMarks??={};state.dailyRouteMarks[day]??={};state.dailyRouteMarks[day][mode]??={};
- state.dailyRouteMarks[day][mode][JSON.stringify(a)]=value;save();intelHome();
+ state.dailyRouteMarks[day][mode][JSON.stringify(a)]=value;if(a.type==='academy'){state.days[day]??={};state.days[day][a.id]=value;}save();renderQuests();renderStats();intelHome();
 }
 function mqRouteSnapshot(){
  const p=state.dailyRoutePlans?.[day]?.[modeToday()];return mqRouteValid(p)?p.items:[];
