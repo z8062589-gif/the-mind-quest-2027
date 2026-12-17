@@ -3,7 +3,7 @@
 const mqRoutePreviousPlan=intelPlan;
 function mqRouteValid(p){return !!p&&Array.isArray(p.items)&&p.items.length<=8&&p.items.every(x=>x&&typeof x.title==='string'&&typeof x.desc==='string'&&x.action&&['warm','world','academy','ws','plus','deep','bio','math','rus','author-paper','exam-review','route'].includes(x.action.type));}
 function mqRouteCalendar(){return mq95CalendarDay(day,mq95Config(),mq95Weakness());}
-function mqRouteSignature(c){return JSON.stringify([c.kind,c.subjects.map(s=>s.id)]);}
+function mqRouteSignature(c){return JSON.stringify([c.kind,c.subjects.map(s=>[s.id,s.minutes])]);}
 function mqRouteBuild(c,old){
  const items=[{title:'Основная разминка',desc:'9 заданий · отдельно от основной программы',action:{type:'warm'}}];
  for(const s of c.subjects){
@@ -26,7 +26,7 @@ function mqRouteAutoDone(a,e){
  if(a.type==='warm')return subjects.every(u=>dailyWarm(u.id).slice(0,3).every(x=>state.warm?.[day]?.[x.key]));
  if(a.type==='rus'&&Number.isInteger(a.index))return e.today.has(['rus','rus',a.mode+':'+a.index].join('|'));
  // Non-exact labs cannot be marked automatically from a different exercise.
- if(a.type==='academy')return state.days?.[day]?.[a.id]===true;
+ if(a.type==='academy')return state.days?.[day]?.[a.id]===true||mqDayCompleteAction(a,e);
  return mqDayCompleteAction(a,e);
 }
 function mqRouteManual(a,mode=modeToday()){return state.dailyRouteMarks?.[day]?.[mode]?.[JSON.stringify(a)]===true;}

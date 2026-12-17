@@ -66,7 +66,7 @@ function mqDayRender(){
   const marks=node('div',undefined,'mq-day-marks');
   const current=state.days?.[day]||{};
   for(const [id,title] of [...subjects.map(u=>[u.id,u.name+' · занятие выполнено']),['reflection','Разбор ошибок выполнен']]){
-   const label=node('label',undefined,'quest'),c=node('input');c.type='checkbox';c.checked=current[id]===true;label.append(c,node('span',title));c.onchange=()=>{state.days[day]??={};state.days[day][id]=c.checked;save();renderQuests();renderStats();};marks.append(label);
+   const label=node('label',undefined,'quest'),c=node('input');c.type='checkbox';c.checked=current[id]===true;label.append(c,node('span',title));c.onchange=()=>{state.days[day]??={};state.days[day][id]=c.checked;save();renderQuests();renderStats();intelHome();};marks.append(label);
   }root.append(marks);
  }
  const link=node('a','Подробный список квестов →');link.href='#quests';root.append(link);

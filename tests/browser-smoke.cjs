@@ -132,16 +132,17 @@ async function main(){
   console.log('Compact relic filters and error journal stages, reset and navigation PASS');
   const routeTest=await page.evaluate(()=>{
    const old=state;try{
-    state=JSON.parse(JSON.stringify(state));state.dailyRoutePlans={};state.dailyRouteMarks={};state.modes[day]='light';state.warm??={};state.warm[day]={};for(const u of subjects)for(const x of dailyWarm(u.id).slice(0,3))state.warm[day][x.key]=true;
-    const a=plusDeck.bio.find(q=>q.level===2),b=plusDeck.bio.find(q=>q.key!==a.key&&q.level===2);
-    state.plusEvents={};plusEventSource=null;
-    const one={id:'bio',topic:'Первая тема',source:'Тест',due:day,priority:1,action:{type:'plus',key:a.key}},two={...one,topic:'Другая тема',action:{type:'plus',key:b.key}};
-    const first=intelPlan([], [one,two],'light');
-    state.plusEvents.test={key:a.key,result:'ok',day,at:new Date().toISOString()};plusEventSource=null;
-    const second=intelPlan([], [two],'light'),saved=state.dailyRoutePlans[day].light.items;
-    return {first:first[0]?.action.key===a.key,finished:second.length===0,saved:saved.length===1&&saved[0].action.key===a.key};
+    state=JSON.parse(JSON.stringify(state));state.dailyRoutePlans={};state.dailyRouteMarks={};state.modes[day]='light';state.days[day]={};state.warm??={};state.warm[day]={};for(const u of subjects)for(const x of dailyWarm(u.id).slice(0,3))state.warm[day][x.key]=true;
+    const c=mqRouteCalendar(),first=intelPlan([],[],'light'),saved=state.dailyRoutePlans[day].light.items;
+    const matches=JSON.stringify(saved.filter(x=>x.action.type==='academy').map(x=>x.action.id))===JSON.stringify(c.subjects.map(x=>x.id));
+    const a=plusDeck.bio.find(q=>q.level===2);state.plusEvents={old:{key:a.key,result:'wrong',day:mq95Day(day,-1)},today:{key:a.key,result:'ok',day}};plusEventSource=null;
+    const evidence=mqDayEvidence(),second=intelPlan([],[],'light');
+    const unchanged=JSON.stringify(first)===JSON.stringify(second);
+    for(const s of c.subjects)state.days[day][s.id]=true;
+    const finished=intelPlan([],[],'light').length===0;
+    return {matches,unchanged,finished,review:evidence.reviewed===1,practice:evidence.practiceSubjects.every(x=>x.attempted===0),today:evidence.today.size===1};
    }finally{state=old;plusEventSource=null;warmIndexSource=null;save(false);refreshAfterCloud();}
-  });assert.deepEqual(routeTest,{first:true,finished:true,saved:true});
+  });assert.deepEqual(routeTest,{matches:true,unchanged:true,finished:true,review:true,practice:true,today:true});
   const journalTest=await page.evaluate(()=>{
    const old=state;try{
     state=JSON.parse(JSON.stringify(state));state.plusEvents={};plusEventSource=null;
