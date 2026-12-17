@@ -228,3 +228,5 @@ check('review calendar shows overdue today, future dates and maintenance separat
 console.log('Passed '+passed+' regression groups. Structure checks do not prove subject accuracy.');
 
 check('calendar route merge prefers migrated plan and newer changed calendar',()=>{const old={at:'2026-12-17T08:00:00Z',items:[]},a={at:'2026-12-17T09:00:00Z',calendarSignature:'a',items:[]},b={at:'2026-12-17T10:00:00Z',calendarSignature:'b',items:[]};const wrap=x=>({dailyRoutePlans:{d:{light:x}}});for(const [l,r,w] of [[old,a,a],[a,old,a],[a,b,b],[b,a,b]])assert.equal(json(merge({},wrap(l),wrap(r))),json(wrap(w)));});
+
+check('academy rotation prioritizes due errors then unseen material',()=>{const src=app.slice(app.indexOf('function chooseStudy('),app.indexOf('function studyFocus('));const choose=vm.runInNewContext(src+';chooseStudy',{day:'2026-12-17',allStudy:()=>[{id:'rus',i:0,v:{result:'ok',last:'2026-12-16',due:'2026-12-17'}},{id:'rus',i:1},{id:'rus',i:2,v:{result:'weak',last:'2026-12-16',due:'2026-12-17'}}],studyDue:v=>v&&v.due<='2026-12-17'});assert.equal(choose('rus').i,2);});
