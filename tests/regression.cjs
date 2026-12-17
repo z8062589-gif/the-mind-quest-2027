@@ -226,3 +226,5 @@ check('review calendar shows overdue today, future dates and maintenance separat
  assert.equal(rows.length,14);assert.equal(rows[0].items.length,2);assert.equal(rows[0].items.filter(x=>x.overdue).length,1);assert.equal(rows[3].items.length,1);assert.equal(rows.flatMap(r=>r.items).length,3);
 });
 console.log('Passed '+passed+' regression groups. Structure checks do not prove subject accuracy.');
+
+check('calendar route merge prefers migrated plan and newer changed calendar',()=>{const old={at:'2026-12-17T08:00:00Z',items:[]},a={at:'2026-12-17T09:00:00Z',calendarSignature:'a',items:[]},b={at:'2026-12-17T10:00:00Z',calendarSignature:'b',items:[]};const wrap=x=>({dailyRoutePlans:{d:{light:x}}});for(const [l,r,w] of [[old,a,a],[a,old,a],[a,b,b],[b,a,b]])assert.equal(json(merge({},wrap(l),wrap(r))),json(wrap(w)));});
