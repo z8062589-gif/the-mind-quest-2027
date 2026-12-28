@@ -231,6 +231,6 @@ check('calendar route merge prefers migrated plan and newer changed calendar',()
 
 // The RC6 exercise selection depends on the real variant store, not an allStudy stub.
 check('academy rotation, variant history, timing and calendar regression',()=>{
- require('./rc6-regression.cjs');
+ require('./rc7-regression.cjs');
 });
-console.log('Passed '+passed+' regression groups including RC6.');
+console.log('Passed '+passed+' regression groups including RC7.');
