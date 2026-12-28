@@ -1,9 +1,27 @@
 'use strict';
 // Finite world practice, visible daily activity and explicit end-of-day confirmation.
 function mqDayEventKey(e){return [e.src,e.id,e.src==='warm'?mq98WarmCanonical(e.key):e.src==='plus'?mq73Canonical(e.key):e.key].join('|');}
+// The Academy records its latest result per variant in study.variantProgress; legacy
+// aggregate records are used only when their matching variant has no stored record.
+function mqDayAcademyToday(study,date){
+ const records=new Map(Object.entries(study?.variantProgress||{}));
+ for(const [key,v] of Object.entries(study?.progress||{})){
+  if(!v)continue;
+  const variantKey=key+':'+(v.variantId||'base');
+  if(!records.has(variantKey))records.set(variantKey,v);
+ }
+ const today=new Map();
+ for(const [key,v] of records){
+  const m=key.match(/^(bio|math|rus):(\d+):[a-zA-Z0-9-]+$/);
+  if(!m||!curriculum[m[1]]?.[Number(m[2])-1]||v?.last!==date||!['ok','weak'].includes(v.result))continue;
+  today.set('academy|'+m[1]+'|'+key,{id:m[1],ok:v.result==='ok',bad:v.result==='weak'});
+ }
+ return today;
+}
 function mqDayEvidence(){
  const events=intelEvents(),prior=new Set(),today=new Map(),days=state.days?.[day]||{};
  for(const e of events){const k=mqDayEventKey(e);if(e.day<day&&['wrong','hint'].includes(e.result))prior.add(k);if(e.day===day){const g=today.get(k)||{id:e.id,ok:false,bad:false};if(e.result==='ok')g.ok=true;else g.bad=true;today.set(k,g);}}
+ for(const [k,v] of mqDayAcademyToday(state.study,day))today.set(k,v);
  const reviews=[...today].filter(([k])=>prior.has(k));
  const warmKeys=new Set(subjects.flatMap(u=>dailyWarm(u.id).slice(0,3).map(x=>['warm',u.id,mq98WarmCanonical(x.key)].join('|'))));
  const practice=[...today].filter(([k])=>!prior.has(k)&&!warmKeys.has(k));
@@ -58,7 +76,7 @@ function mqDayRender(){
  const e=mqDayEvidence(),mode=modeToday(),done=state.dayFinished?.[day]===true,warm=subjects.reduce((n,u)=>n+dailyWarm(u.id).slice(0,3).filter(x=>state.warm?.[day]?.[x.key]).length,0);
  root.replaceChildren(node('h4',done?'Учебный день завершён':mode==='rest'?'Сегодня день отдыха':'Что сделано сегодня'));
  root.append(node('p','Разминка: '+warm+'/9 · всего разных заданий за сегодня (включая повторения): '+e.today.size+' · решено: '+e.solved,'small'));
- root.append(node('p','Практика вне разминки и прежних ошибок (не означает выполнение программы):','small'));
+ root.append(node('p','Практика вне разминки и подтверждённых повторений (Академия — по последним сохранённым результатам; не означает выполнение программы):','small'));
  for(const s of e.practiceSubjects)root.append(node('p',s.name+': '+s.attempted+' проработано, '+s.solved+' решено'+(s.marked?' · занятие отмечено':''),'small'));
  root.append(node('p','Работа над прежними ошибками: '+e.reviewed+' заданий · чистых повторений сегодня: '+e.clean+' · '+(e.manual?'разбор отмечен вручную':'ручной разбор не отмечен'),'small'));
  root.append(node('p','Верные ответы и попытки в один день после ошибки/подсказки: '+e.sameDay+' (не считаются чистым повторением).','small'));

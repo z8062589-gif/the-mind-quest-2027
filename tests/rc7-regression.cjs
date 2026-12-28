@@ -4,7 +4,7 @@ const read=p=>fs.readFileSync(p,'utf8');
 const app=read('assets/app-8.0.0-rc.7.js');
 const portion=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start)));
 const context=vm.createContext({console,save(){},renderStudyMap(){},renderStudyLog(){},renderWeekly(){},renderJourney(){}});
-vm.runInContext(read('assets/bank-7.7.3.js')+'\n'+read('assets/bank-audit-7.9.1.js')+'\n'+read('assets/study-variants-8.0.0-rc.6.js')+'\n'+read('assets/study-bank-8.0.0-rc.7.js')+'\n'+
+vm.runInContext(read('assets/bank-7.7.3.js')+'\n'+read('assets/bank-audit-7.9.1.js')+'\n'+read('assets/study-variants-8.0.0-rc.6.js')+'\n'+read('assets/study-bank-8.0.0-rc.7.js')+'\n'+read('assets/study-bank-review-8.0.0-rc.7.1.js')+'\n'+
 "let state={study:{progress:{},focus:{},mocks:[]},days:{old:{bio:true}},answered:{'old-id':true},rest:{},activeStudyTime:{old:{one:120}}};let day='2026-12-28';const intervals=[1,3,7,14];\n"+portion('function studyState()','function node(')+'\n'+portion('function norm(','function statusText(')+'\n'+portion('function total()','function renderStats(')+
 "\n globalThis.api={curriculum,mqRC6Extra,mqRC6Variants,mq7Variants,chooseStudy,mqStudyCandidates,mqStudyForPosition,mqStudyVariantEntry,recordStudy,studyFocus,entry,state,total,setDay:d=>day=d};",context);
 const a=context.api;
@@ -55,7 +55,7 @@ const plan=context.routeGet([],[],'light');assert(plan.find(x=>x.action.id==='ru
 const indexHtml=read('index.html'),sw=read('sw.js');
 for(const f of ['study-variants','daily-route','insights-core','insights']){const path='assets/'+f+'-8.0.0-rc.6.js';assert(indexHtml.includes(path));assert(sw.includes(path));assert(fs.existsSync(path));}
 for(const f of ['study-bank','app']){const path='assets/'+f+'-8.0.0-rc.7.js';assert(indexHtml.includes(path));assert(sw.includes(path));assert(fs.existsSync(path));}
-assert(indexHtml.includes('id="appVersion">8.0.0-rc.7</span>'));assert(sw.includes('id="appVersion">8.0.0-rc.7</span>'));
+assert(indexHtml.includes('id="appVersion">8.0.0-rc.7.1</span>'));assert(sw.includes('id="appVersion">8.0.0-rc.7.1</span>'));
 console.log('PASS: cloud merge preserves old records and independent variants, calendar snapshot repair, manual mark, release assets');
 // Verify all 740 slots contain distinct nonempty prompts and stable legacy IDs.
 const counts={rus:27,bio:28,math:19};let totalVariants=0;
@@ -103,3 +103,20 @@ const expected=[
 ];
 for(let i=0;i<12;i++)assert.deepEqual(Array.from(a.mq7Variants('math',i).slice(2),v=>Number(v.q[2])),expected[i],'Math #'+(i+1));
 console.log('PASS: all 96 new mathematical short keys against separate expected table');
+const reviewAsset='assets/study-bank-review-8.0.0-rc.7.1.js';assert(indexHtml.includes(reviewAsset)&&sw.includes(reviewAsset)&&fs.existsSync(reviewAsset));
+const replaced=a.mq7Variants('rus',5).find(v=>v.id==='rc7-07-r1');assert.equal(replaced.q[2],'цен');
+a.state.study.variantProgress['rus:6:rc7-07']={result:'ok',answer:'времени',attempts:1};
+assert(!a.mqStudyVariantEntry('rus',5,replaced.id)?.result);assert.equal(a.state.study.variantProgress['rus:6:rc7-07'].answer,'времени');
+assert.equal(a.mq7Variants('rus',7).find(v=>v.id==='rc7-06-r1').q[2],'6');
+assert(a.mq7Variants('bio',5)[9].q[1].includes('простая диффузия'));
+assert(a.mq7Variants('math',12)[2].q[3].includes('k∈ℤ'));
+console.log('PASS: reviewed answers, revised IDs preserve old records, PWA review asset');
+// The dashboard must count today's Academy variants, not count aggregate copies twice,
+// and not invent historical events from latest-result-only records.
+const dayProgress=read('assets/day-progress-8.0.0-rc.5.js');
+vm.runInContext(dayProgress.slice(dayProgress.indexOf('function mqDayAcademyToday'),dayProgress.indexOf('function mqDayEvidence'))+';globalThis.academyToday=mqDayAcademyToday;',context);
+const result={last:'2026-12-28',result:'ok',variantId:'base'};
+const daily=context.academyToday({progress:{'bio:1':result,'rus:2':result,'math:1':{...result,last:'2026-12-27'}},variantProgress:{'bio:1:base':result,'bio:1:rc6-a':{...result,result:'weak'}}},'2026-12-28');
+assert.equal(daily.size,3);assert.equal([...daily.values()].filter(v=>v.ok).length,2);
+assert.equal([...daily.values()].filter(v=>v.id==='bio').length,2);
+console.log('PASS: daily Academy evidence preserves legacy and distinct variant counts');
