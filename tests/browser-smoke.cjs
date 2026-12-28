@@ -202,6 +202,8 @@ async function main(){
   assert.match(await page.locator('#studyCard').textContent(),/Верно/);
   const legacy=await page.evaluate(i=>({old:state.study.variantProgress['rus:'+(i+1)+':base'].answer,attempts:entry('rus',i).attempts,xp:total()}),rc6Start.i);
   assert.deepEqual(legacy,{old:'legacy',attempts:3,xp:rc6Start.xp});
+  await page.evaluate(()=>mqDayRender());
+  assert.match(await page.locator('#mqDayProgress').textContent(),/Русский язык: [1-9]\d* проработано, [1-9]\d* решено/);
   await page.locator('#studyCard').getByRole('button',{name:'Сочинение (отдельно)',exact:true}).click();
   assert.match(await page.locator('#studyCard').textContent(),/№ 27/);
   await page.locator('#studyCard').getByRole('button',{name:'Краткие ответы',exact:true}).click();
