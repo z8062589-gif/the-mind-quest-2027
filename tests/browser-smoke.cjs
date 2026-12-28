@@ -184,6 +184,44 @@ async function main(){
   await page.evaluate(raw=>{state=JSON.parse(raw);warmIndexSource=null;save(false);refreshAfterCloud();},insightSnapshot);
   console.log('Weekly chart, 14-day calendar and saved active-time estimate PASS');
 
+  // RC6: synthetic legacy profile in the real UI. No external account or reset of existing profiles.
+  const rc6Snapshot=await page.evaluate(()=>JSON.stringify(state));
+  const rc6Start=await page.evaluate(()=>{
+   mqInsightReset();state.study={progress:{},focus:{[day]:{rus:26}},mocks:[]};
+   for(let i=1;i<=26;i++)state.study.progress['rus:'+i]={result:'ok',last:mq95Day(day,-7),due:mq95Day(day,7),attempts:2,mistakes:1,stage:2,answer:'legacy'};
+   state.activeStudyTime={[day]:{'old-tab':120}};state.days[day]={};state.dailyRoutePlans={};state.dailyRouteMarks={};
+   const xp=total(),a=chooseStudy('rus');save(false);intelOpen({type:'academy',id:'rus',index:a.i});
+   return {i:a.i,variant:a.variantId,manual:chooseStudy('rus','manual').i,xp};
+  });
+  assert.ok(rc6Start.i<26);assert.equal(rc6Start.variant,'rc6-a');assert.equal(rc6Start.manual,26);
+  await page.locator('#studyAnswer').waitFor({state:'visible'});
+  assert.match(await page.locator('#studyCard').textContent(),/Вариант 2/);
+  const rc6Answer=await page.evaluate(()=>mqStudyForPosition(studySubject,studyIndex).q[2].split(';')[0]);
+  await page.locator('#studyAnswer').fill(rc6Answer);
+  await page.locator('#studyCard').getByRole('button',{name:'Проверить ответ',exact:true}).click();
+  assert.match(await page.locator('#studyCard').textContent(),/Верно/);
+  const legacy=await page.evaluate(i=>({old:state.study.variantProgress['rus:'+(i+1)+':base'].answer,attempts:entry('rus',i).attempts,xp:total()}),rc6Start.i);
+  assert.deepEqual(legacy,{old:'legacy',attempts:3,xp:rc6Start.xp});
+  await page.locator('#studyCard').getByRole('button',{name:'Сочинение (отдельно)',exact:true}).click();
+  assert.match(await page.locator('#studyCard').textContent(),/№ 27/);
+  await page.locator('#studyCard').getByRole('button',{name:'Краткие ответы',exact:true}).click();
+  assert.doesNotMatch(await page.locator('#studyCard').textContent(),/№ 27/);
+  assert.notEqual(await page.evaluate(()=>studyIndex),rc6Start.i);
+  // Real click/input arms the estimator. A real tick and save/reload must retain fractions.
+  await page.bringToFront();await page.evaluate(()=>mqInsightReset());
+  const before=await page.evaluate(()=>mqInsightSeconds(state,day));
+  await page.locator('#studyAnswer').click();await page.locator('#studyAnswer').fill('synthetic');
+  await page.waitForTimeout(6200);await page.evaluate(()=>mqInsightReset());
+  const after=await page.evaluate(()=>mqInsightSeconds(state,day));
+  assert.ok(after>before+4&&after<before+20,'active practice should count 6 seconds, got '+(after-before));
+  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof mqInsightSeconds==='function');
+  assert.ok(Math.abs((await page.evaluate(()=>mqInsightSeconds(state,day)))-after)<0.02);
+  assert.equal(await page.evaluate(i=>state.study.variantProgress['rus:'+(i+1)+':base'].answer,rc6Start.i),'legacy');
+  assert.equal(await page.evaluate(()=>total()),rc6Start.xp);
+  await page.evaluate(raw=>{mqInsightReset();state=JSON.parse(raw);warmIndexSource=null;save(false);refreshAfterCloud();},rc6Snapshot);
+  console.log('RC6 real Academy controls: legacy Russian profile, variant rotation, separate essay, retained XP and active time reload PASS');
+
+
 
 
 
