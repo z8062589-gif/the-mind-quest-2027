@@ -207,6 +207,24 @@ async function main(){
   await page.locator('#studyCard').getByRole('button',{name:'Краткие ответы',exact:true}).click();
   assert.doesNotMatch(await page.locator('#studyCard').textContent(),/№ 27/);
   assert.notEqual(await page.evaluate(()=>studyIndex),rc6Start.i);
+  // All two legacy variants solved in every short Russian position: a genuinely new item remains.
+  const expansion=await page.evaluate(()=>{
+    for(let i=0;i<26;i++)for(const id of ['base','rc6-a']){
+      const k='rus:'+(i+1),rec={result:'ok',last:mq95Day(day,-7),due:mq95Day(day,7),attempts:1,mistakes:0,stage:3,answer:id==='base'?'legacy':'legacy '+id,variantId:id};
+      state.study.variantProgress[k+':'+id]=rec;state.study.progress[k]=rec;
+    }
+    const a=chooseStudy('rus');save(false);intelOpen({type:'academy',id:'rus',index:a.i});
+    return {i:a.i,variant:a.variantId,fresh:mqStudyCandidates('rus','short').filter(x=>!x.v).length};
+  });
+  assert.equal(expansion.fresh,208);assert.ok(expansion.i<26);assert.equal(expansion.variant,'rc7-01');
+  assert.match(await page.locator('#studyCard').textContent(),/Вариант 3\/10/);
+  const expandedAnswer=await page.evaluate(()=>mqStudyForPosition(studySubject,studyIndex).q[2].split(';')[0]);
+  await page.locator('#studyAnswer').fill(expandedAnswer);
+  await page.locator('#studyCard').getByRole('button',{name:'Проверить ответ',exact:true}).click();
+  assert.match(await page.locator('#studyCard').textContent(),/Верно/);
+  await page.locator('#studyCard').getByRole('button',{name:'Следующее задание',exact:true}).click();
+  assert.notEqual(await page.evaluate(()=>studyIndex),expansion.i);
+  console.log('RC7 expanded Russian bank after both legacy variants exhausted PASS');
   // Real click/input arms the estimator. A real tick and save/reload must retain fractions.
   await page.bringToFront();await page.evaluate(()=>mqInsightReset());
   const before=await page.evaluate(()=>mqInsightSeconds(state,day));
