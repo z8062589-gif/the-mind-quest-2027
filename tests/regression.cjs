@@ -208,7 +208,7 @@ check('concurrent essay rubrics remain atomic, with a recorded conflict',()=>{
 check('partial score for author biology correspondence number 18',()=>{
  const q=['Соотнеси взаимодействия','2143','Объяснение'];assert.equal(rubric.mq97Short('bio',18,q,'2144',false).score,1);
 });
-const insights=vm.runInNewContext(read('assets/adaptive-core-7.9.5.js')+'\n'+read('assets/insights-core-7.9.18.js')+'\n;({mqInsightWeek,mqInsightSeconds,mqInsightTick,mqInsightCalendar})');
+const insights=vm.runInNewContext(read('assets/adaptive-core-7.9.5.js')+'\n'+read(scripts.find(p=>p.startsWith('assets/insights-core-')))+'\n;({mqInsightWeek,mqInsightSeconds,mqInsightTick,mqInsightCalendar})');
 check('weekly dynamics groups aliases and counts only clean automatic question-days',()=>{
  const d='2026-12-15',base={day:d,id:'bio',src:'warm',key:'a'},rows=insights.mqInsightWeek([{...base,result:'ok'},{...base,key:'alias',result:'wrong'},{...base,key:'b',result:'ok'},{...base,key:'self',result:'ok',self:true},{...base,key:'future',day:'2026-12-16',result:'ok'},{...base,day:'2026-12-09',id:'rus',result:'ok'}],d,e=>e.key==='alias'?'a':e.key);
  assert.equal(rows.length,7);assert.equal(rows[6].attempted,2);assert.equal(rows[6].clean,1);assert.equal(rows[0].subjects.rus.clean,1);
@@ -229,4 +229,8 @@ console.log('Passed '+passed+' regression groups. Structure checks do not prove 
 
 check('calendar route merge prefers migrated plan and newer changed calendar',()=>{const old={at:'2026-12-17T08:00:00Z',items:[]},a={at:'2026-12-17T09:00:00Z',calendarSignature:'a',items:[]},b={at:'2026-12-17T10:00:00Z',calendarSignature:'b',items:[]};const wrap=x=>({dailyRoutePlans:{d:{light:x}}});for(const [l,r,w] of [[old,a,a],[a,old,a],[a,b,b],[b,a,b]])assert.equal(json(merge({},wrap(l),wrap(r))),json(wrap(w)));});
 
-check('academy rotation prioritizes due errors then unseen material',()=>{const src=app.slice(app.indexOf('function chooseStudy('),app.indexOf('function studyFocus('));const choose=vm.runInNewContext(src+';chooseStudy',{day:'2026-12-17',allStudy:()=>[{id:'rus',i:0,v:{result:'ok',last:'2026-12-16',due:'2026-12-17'}},{id:'rus',i:1},{id:'rus',i:2,v:{result:'weak',last:'2026-12-16',due:'2026-12-17'}}],studyDue:v=>v&&v.due<='2026-12-17'});assert.equal(choose('rus').i,2);});
+// The RC6 exercise selection depends on the real variant store, not an allStudy stub.
+check('academy rotation, variant history, timing and calendar regression',()=>{
+ require('./rc6-regression.cjs');
+});
+console.log('Passed '+passed+' regression groups including RC6.');
