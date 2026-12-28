@@ -111,3 +111,12 @@ assert.equal(a.mq7Variants('rus',7).find(v=>v.id==='rc7-06-r1').q[2],'6');
 assert(a.mq7Variants('bio',5)[9].q[1].includes('простая диффузия'));
 assert(a.mq7Variants('math',12)[2].q[3].includes('k∈ℤ'));
 console.log('PASS: reviewed answers, revised IDs preserve old records, PWA review asset');
+// The dashboard must count today's Academy variants, not count aggregate copies twice,
+// and not invent historical events from latest-result-only records.
+const dayProgress=read('assets/day-progress-8.0.0-rc.5.js');
+vm.runInContext(dayProgress.slice(dayProgress.indexOf('function mqDayAcademyToday'),dayProgress.indexOf('function mqDayEvidence'))+';globalThis.academyToday=mqDayAcademyToday;',context);
+const result={last:'2026-12-28',result:'ok',variantId:'base'};
+const daily=context.academyToday({progress:{'bio:1':result,'rus:2':result,'math:1':{...result,last:'2026-12-27'}},variantProgress:{'bio:1:base':result,'bio:1:rc6-a':{...result,result:'weak'}}},'2026-12-28');
+assert.equal(daily.size,3);assert.equal([...daily.values()].filter(v=>v.ok).length,2);
+assert.equal([...daily.values()].filter(v=>v.id==='bio').length,2);
+console.log('PASS: daily Academy evidence preserves legacy and distinct variant counts');
